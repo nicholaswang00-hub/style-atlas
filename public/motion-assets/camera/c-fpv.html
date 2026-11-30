@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>c-fpv FPV穿越 · 冲刺回环</title>
+<style>
+  html, body { margin:0; padding:0; background:#0a0a0a; overflow:hidden; }
+  #stage { position:relative; width:1920px; height:1080px; overflow:hidden; background:#0a0a0a; }
+  #zoom { position:absolute; inset:0; will-change:transform; }
+  #img { position:absolute; left:150px; top:0; width:1620px; height:1080px; }
+  #streaks { position:absolute; inset:0; pointer-events:none; opacity:0; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="zoom">
+    <img id="img" src="/assets/c-fpv.png" alt="">
+    <svg id="streaks" viewBox="0 0 1920 1080" preserveAspectRatio="none">
+      <g stroke="rgba(255,255,255,.55)" stroke-width="3">
+        <line x1="0" y1="120" x2="620" y2="120"/><line x1="0" y1="300" x2="540" y2="300"/>
+        <line x1="0" y1="520" x2="700" y2="520"/><line x1="0" y1="760" x2="580" y2="760"/>
+        <line x1="0" y1="940" x2="660" y2="940"/>
+      </g>
+      <g stroke="rgba(255,255,255,.30)" stroke-width="2">
+        <line x1="1920" y1="200" x2="1360" y2="200"/><line x1="1920" y1="430" x2="1420" y2="430"/>
+        <line x1="1920" y1="660" x2="1340" y2="660"/><line x1="1920" y1="880" x2="1450" y2="880"/>
+      </g>
+    </svg>
+  </div>
+</div>
+<script>
+const DUR = 4.2;
+const TAU = Math.PI * 2;
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const eoC = x => 1 - Math.pow(1 - clamp01(x), 3);
+const zoom = document.getElementById('zoom');
+const streaks = document.getElementById('streaks');
+// 冲向山脊上的旅人
+const OX = 940, OY = 430;
+
+window.film = {
+  duration: DUR,
+  frame(t) {
+    const p = (t % DUR) / DUR;
+    // 0→0.82 加速冲刺，0.82→1 速度线全亮瞬间回位（拉丝掩住接缝）
+    const rush = eoC(p / 0.82);
+    const s = 1.19 + 0.16 * rush;             // 满幅覆盖基准 1.19
+    const roll = 2.2 * Math.sin(TAU * 2 * p) * (0.4 + 0.6 * rush);
+    const dy = 10 * Math.sin(TAU * 3 * p);
+    zoom.style.transformOrigin = OX + 'px ' + OY + 'px';
+    zoom.style.transform = `translate(0,${dy}px) rotate(${roll}deg) scale(${s})`;
+    // 冲刺越猛拉丝越亮，回位瞬间全亮
+    const back = p > 0.82 ? (p - 0.82) / 0.18 : 0;
+    streaks.style.opacity = Math.min(1, 0.75 * rush + back).toFixed(3);
+    streaks.style.transform = `scale(${1 + 0.5 * rush},1)`;
+    streaks.style.transformOrigin = '960px 540px';
+  },
+};
+</script>
+</body>
+</html>

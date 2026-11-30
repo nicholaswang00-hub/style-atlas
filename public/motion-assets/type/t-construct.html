@@ -1,0 +1,115 @@
+<!doctype html>
+<html><head><meta charset="utf-8"></head>
+<body>
+<script type="module">
+/* 俄国构成主义 · 专属编排：斜切红黑语言
+   红楔沿对角滑入 → 斜排标题逐字进 → 人物照片沿对角进 →
+   黑白红双斜带沿带方向扫入（ДВИГАЙСЯ / ТОЛЬКО ВПЕРЕД! 逐字）→ 小字收尾 */
+const CREAM = '#f4f1ea', RED = '#d92b1c', BLACK = '#151310';
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const eo = x => 1 - Math.pow(1 - x, 3);           // easeOutCubic
+const SRC = '/assets/t-construct.png';
+
+document.body.insertAdjacentHTML('beforeend', `
+  <div id="wedge" style="position:absolute;left:0;top:0;width:1920px;height:1080px;background:${RED};"></div>
+  <div id="title" style="position:absolute;left:110px;top:85px;transform:rotate(-7deg);transform-origin:left top;"></div>
+  <div id="figure" style="position:absolute;left:20%;top:6%;width:25%;height:80%;
+       background-image:url('${SRC}');background-size:400% 125%;
+       background-position:26.7% 7.9%;filter:contrast(1.05);"></div>
+  <div id="band" style="position:absolute;left:480px;top:800px;transform:rotate(-25deg);transform-origin:left center;"></div>
+  <div id="fineprint" style="position:absolute;right:70px;bottom:44px;text-align:right;
+       font-family:'Arial Narrow',Helvetica,sans-serif;font-weight:700;font-size:34px;
+       line-height:1.25;color:${BLACK};letter-spacing:1px;"></div>`);
+
+// 红色楔形：三角形（左斜边从 (0,30%) 到 (60%,100%)）
+const wedge = document.getElementById('wedge');
+wedge.style.clipPath = 'polygon(0 30%, 0 100%, 60% 100%)';
+
+// 斜排标题：大字黑 + 红色副题
+const title = document.getElementById('title');
+title.innerHTML = '';
+const line1 = document.createElement('div');
+const line2 = document.createElement('div');
+[line1, line2].forEach(d => {
+  d.style.whiteSpace = 'nowrap';
+  d.style.fontFamily = "'Arial Narrow','Helvetica Neue',Arial,sans-serif";
+  title.appendChild(d);
+});
+line1.style.cssText += `font-size:150px;font-weight:900;color:${BLACK};letter-spacing:2px;`;
+line2.style.cssText += `font-size:78px;font-weight:800;color:${RED};letter-spacing:3px;margin-top:6px;`;
+'ЧЕЛОВЕК!'.split('').forEach(ch => {
+  const s = document.createElement('span'); s.textContent = ch; s.style.display = 'inline-block'; line1.appendChild(s);
+});
+'ТВОЙ ПУТЬ К НОВЫМ ВЕРШИНАМ'.split('').forEach(ch => {
+  const s = document.createElement('span'); s.textContent = ch; s.style.display = 'inline-block'; s.style.whiteSpace = 'pre'; line2.appendChild(s);
+});
+
+// 斜带：黑带白字 + 红带黑字
+const band = document.getElementById('band');
+band.innerHTML = `
+  <div id="band1" style="background:${BLACK};padding:14px 50px 14px 150px;display:inline-block;">
+    <span id="b1" style="font-family:'Arial Narrow',Arial,sans-serif;font-weight:900;font-size:150px;
+      color:${CREAM};letter-spacing:6px;white-space:nowrap;"></span></div>
+  <div id="band2" style="background:${RED};padding:8px 50px 8px 150px;display:inline-block;margin-top:12px;">
+    <span id="b2" style="font-family:'Arial Narrow',Arial,sans-serif;font-weight:800;font-size:64px;
+      color:${BLACK};letter-spacing:4px;white-space:nowrap;"></span></div>`;
+const b1 = document.getElementById('b1'), b2 = document.getElementById('b2');
+'ДВИГАЙСЯ'.split('').forEach(ch => {
+  const s = document.createElement('span'); s.textContent = ch; s.style.display = 'inline-block'; b1.appendChild(s);
+});
+'ТОЛЬКО ВПЕРЕД!'.split('').forEach(ch => {
+  const s = document.createElement('span'); s.textContent = ch; s.style.display = 'inline-block'; s.style.whiteSpace = 'pre'; b2.appendChild(s);
+});
+
+document.getElementById('fineprint').innerHTML = 'ПРЕОДОЛЕЕМ<br>ВСЕ ПРЕГРАДЫ<br>НА ПУТИ К ЦЕЛИ!';
+
+const t1 = [...line1.children], t2 = [...line2.children];
+const band1 = document.getElementById('band1'), band2 = document.getElementById('band2');
+const bv1 = [...b1.children], bv2 = [...b2.children];
+
+window.film = {
+  duration: 7.5,
+  frame(t) {
+    document.body.style.cssText = `margin:0;width:1920px;height:1080px;background:${CREAM};overflow:hidden;position:relative;`;
+    // 1. 红楔沿对角滑入 0.1-0.8
+    const ew = eo(clamp01((t - 0.1) / 0.7));
+    wedge.style.transform = `translate(${((1 - ew) * -620)}px, ${((1 - ew) * -380)}px)`;
+    wedge.style.opacity = ew < 0.02 ? 0 : 1;
+    // 2. 标题逐字 0.5 起
+    t1.forEach((s, i) => {
+      const e = eo(clamp01((t - 0.5 - i * 0.05) / 0.4));
+      s.style.opacity = e; s.style.transform = `translateX(${(1 - e) * -260}px)`;
+    });
+    t2.forEach((s, i) => {
+      const e = eo(clamp01((t - 1.0 - i * 0.028) / 0.4));
+      s.style.opacity = e; s.style.transform = `translateX(${(1 - e) * -180}px)`;
+    });
+    // 3. 人物照片沿对角 1.4-2.2
+    const ef = eo(clamp01((t - 1.4) / 0.8));
+    const fig = document.getElementById('figure');
+    fig.style.opacity = ef;
+    fig.style.transform = `translate(${(1 - ef) * -340}px, ${(1 - ef) * -200}px)`;
+    // 4. 黑带扫入 2.1-2.9，带内逐字 2.35 起
+    const eb1 = eo(clamp01((t - 2.1) / 0.8));
+    band1.style.transform = `translate(${(1 - eb1) * 760}px, ${(1 - eb1) * 400}px)`;
+    band1.style.opacity = eb1 < 0.02 ? 0 : 1;
+    bv1.forEach((s, i) => {
+      const e = eo(clamp01((t - 2.35 - i * 0.06) / 0.45));
+      s.style.opacity = e; s.style.transform = `translateY(${(1 - e) * 60}px)`;
+    });
+    // 5. 红带 2.9-3.6，带内逐字 3.15 起
+    const eb2 = eo(clamp01((t - 2.9) / 0.7));
+    band2.style.transform = `translate(${(1 - eb2) * 640}px, ${(1 - eb2) * 340}px)`;
+    band2.style.opacity = eb2 < 0.02 ? 0 : 1;
+    bv2.forEach((s, i) => {
+      const e = eo(clamp01((t - 3.15 - i * 0.035) / 0.4));
+      s.style.opacity = e; s.style.transform = `translateY(${(1 - e) * 44}px)`;
+    });
+    // 6. 小字 4.1
+    const ep = eo(clamp01((t - 4.1) / 0.6));
+    document.getElementById('fineprint').style.opacity = ep;
+    document.getElementById('fineprint').style.transform = `translateY(${(1 - ep) * 26}px)`;
+  }
+};
+</script>
+</body></html>

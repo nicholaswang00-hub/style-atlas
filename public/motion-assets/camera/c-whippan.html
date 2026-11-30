@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>c-whippan 甩镜 · 速度线循环</title>
+<style>
+  html, body { margin:0; padding:0; background:#0a0a0a; overflow:hidden; }
+  #stage { position:relative; width:1920px; height:1080px; overflow:hidden; background:#0a0a0a; }
+  #zoom { position:absolute; inset:0; will-change:transform; }
+  .smear { position:absolute; left:150px; top:0; width:1620px; height:1080px; will-change:transform,opacity; }
+  #sharp { position:absolute; left:150px; top:0; width:1620px; height:1080px; }
+  #lines { position:absolute; inset:0; pointer-events:none; opacity:0; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="zoom">
+    <!-- 方向模糊：7 层衰减拖影 + 1 层清晰 -->
+    <img class="smear" src="/assets/c-whippan.png" alt="">
+    <img class="smear" src="/assets/c-whippan.png" alt="">
+    <img class="smear" src="/assets/c-whippan.png" alt="">
+    <img class="smear" src="/assets/c-whippan.png" alt="">
+    <img class="smear" src="/assets/c-whippan.png" alt="">
+    <img class="smear" src="/assets/c-whippan.png" alt="">
+    <img class="smear" src="/assets/c-whippan.png" alt="">
+    <img id="sharp" src="/assets/c-whippan.png" alt="">
+  </div>
+  <svg id="lines" viewBox="0 0 1920 1080" preserveAspectRatio="none">
+    <g stroke="rgba(255,235,200,.5)" stroke-width="3">
+      <line x1="0" y1="140" x2="760" y2="140"/><line x1="1920" y1="260" x2="1240" y2="260"/>
+      <line x1="0" y1="420" x2="820" y2="420"/><line x1="1920" y1="560" x2="1180" y2="560"/>
+      <line x1="0" y1="700" x2="780" y2="700"/><line x1="1920" y1="850" x2="1260" y2="850"/>
+      <line x1="0" y1="980" x2="700" y2="980"/>
+    </g>
+  </svg>
+</div>
+<script>
+const DUR = 4.6;
+const TAU = Math.PI * 2;
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const smears = Array.from(document.querySelectorAll('.smear'));
+const sharp = document.getElementById('sharp');
+const lines = document.getElementById('lines');
+const zoomEl = document.getElementById('zoom');
+const N = smears.length;
+
+window.film = {
+  duration: DUR,
+  frame(t) {
+    const p = (t % DUR) / DUR;
+    // 0→0.32 甩入（模糊→清晰），0.32→0.68 稳定凝视，0.68→1 甩出（清晰→模糊）
+    let m; // 模糊量 0..1
+    if (p < 0.32) m = 1 - clamp01(p / 0.32);
+    else if (p < 0.68) m = 0;
+    else m = clamp01((p - 0.68) / 0.32);
+    const ease = m * m;
+    // 水平方向拖影，清晰层稳定
+    const spread = 90 * ease;
+    for (let i = 0; i < N; i++) {
+      const k = (i + 1) / N;
+      smears[i].style.opacity = (ease * 0.16).toFixed(3);
+      smears[i].style.transform = `translateX(${(k * spread).toFixed(1)}px) scaleX(${1 + 0.06 * ease * k})`;
+    }
+    sharp.style.opacity = (1 - 0.55 * ease).toFixed(3);
+    // 满幅覆盖基准 1.19，甩动时顺势再拉宽一点
+    zoomEl.style.transformOrigin = '960px 540px';
+    zoomEl.style.transform = `scale(${1.19 + 0.02 * ease})`;
+    lines.style.opacity = (ease * 0.85).toFixed(3);
+    lines.style.transform = `translateX(${-160 * ease}px)`;
+  },
+};
+</script>
+</body>
+</html>

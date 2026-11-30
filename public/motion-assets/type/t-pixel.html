@@ -1,0 +1,114 @@
+<!doctype html>
+<html><head><meta charset="utf-8"></head>
+<body>
+<script type="module">
+/* 像素字体 · 专属编排：像素溶解显影 + 逐跳入场（8-bit 全程无平滑）
+   场景按 24×13 像素格随机逐格点亮 → 顶条三步落下 → YOURS 逐字跳格砸落 →
+   EXPLORE 条三步顶入 → 人物精灵四步升起 → HUD 三步滑入 + 红心闪烁 → PRESS START 呼吸 */
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const SRC = '/assets/t-pixel.png';
+const DW = 1620, DH = 1080, OX = 150;           // contain 适配：图放 1620×1080，水平居中
+const CREAM = '#ffe9c9';
+
+// 确定性伪随机（LCG，保证每帧一致）
+let seed = 42;
+const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+
+// 通用切图：画布矩形 (x,y,w,h) ← 原图同一矩形（bg 定位恒为 -x,-y）
+const crop = (x, y, w, h, extra = '') =>
+  `position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;` +
+  `background-image:url('${SRC}');background-size:${DW}px ${DH}px;` +
+  `background-position:${-(x - OX)}px ${-y}px;${extra}`;
+
+document.body.insertAdjacentHTML('beforeend', `
+  <div id="base" style="${crop(OX, 0, DW, DH, 'filter:brightness(0.16);')}"></div>
+  <div id="grid" style="position:absolute;left:${OX}px;top:0;width:${DW}px;height:${DH}px;"></div>
+  <div id="topstrip" style="${crop(420, 5, 1160, 84)}"></div>
+  <div id="yours"></div>
+  <div id="midstrip" style="${crop(401, 350, 1166, 86)}"></div>
+  <div id="hiker" style="${crop(415, 493, 300, 486)}"></div>
+  <div id="hud" style="${crop(1325, 891, 437, 179)}"></div>
+  <div id="heart" style="${crop(1352, 920, 38, 28)}"></div>
+  <div id="press" style="position:absolute;left:170px;bottom:26px;font-family:'Courier New',monospace;
+       font-weight:bold;font-size:46px;color:${CREAM};letter-spacing:5px;display:none;">&#9654; PRESS START</div>`);
+
+// 像素溶解格：24×13
+const grid = document.getElementById('grid');
+const COLS = 24, ROWS = 13, CW = DW / COLS, CH = DH / ROWS;
+// 演员区域：格子不覆盖（留给演员自己进场，避免双重显影）
+const EXCLUDE = [[420, 5, 1450, 85], [344, 76, 1543, 378], [401, 350, 1567, 436],
+                 [415, 493, 715, 979], [1325, 891, 1762, 1070]];
+let cells = [];
+for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+  const cx = OX + (c + 0.5) * CW, cy = (r + 0.5) * CH;   // 与排除区同一坐标系（画布系）
+  if (EXCLUDE.some(([x0, y0, x1, y1]) => cx >= x0 && cx <= x1 && cy >= y0 && cy <= y1)) continue;
+  const d = document.createElement('div');
+  // 注意：#grid 容器本身在 OX=150 处，格内坐标须用相对量 + 同步 bg 定位
+  d.style.cssText = `position:absolute;left:${c * CW}px;top:${r * CH}px;width:${CW + 0.5}px;height:${CH + 0.5}px;` +
+    `background-image:url('${SRC}');background-size:${DW}px ${DH}px;` +
+    `background-position:${-c * CW}px ${-r * CH}px;`;
+  d.style.display = 'none';
+  grid.appendChild(d);
+  cells.push({ d, order: rnd(), step: 0 });
+}
+cells.forEach(c => c.step = Math.floor(c.order * 14));   // 0..13
+
+// YOURS 五字（量切槽位）
+const LETTERS = [
+  ['Y', 344, 597], ['O', 597, 829], ['U', 829, 1086], ['R', 1086, 1326], ['S', 1326, 1543]
+];
+const yours = document.getElementById('yours');
+const ydivs = LETTERS.map(([ch, x0, x1]) => {
+  const d = document.createElement('div');
+  d.style.cssText = crop(x0, 76, x1 - x0, 302);
+  d.style.display = 'none';
+  yours.appendChild(d);
+  return d;
+});
+
+window.film = {
+  duration: 7.5,
+  frame(t) {
+    document.body.style.cssText = 'margin:0;width:1920px;height:1080px;background:#0d1b3e;overflow:hidden;position:relative;';
+    // 1. 场景像素溶解 0.15-1.75（14 级量化 →  chunky）
+    const q = Math.floor(clamp01((t - 0.15) / 1.6) * 14);
+    for (const c of cells) c.d.style.display = c.step < q ? 'block' : 'none';
+    // 2. 顶条 THE WORLD IS：0.9 起三步落下
+    const lv = (p, n) => Math.min(n - 1, Math.floor(clamp01(p) * n));
+    const ts = lv((t - 0.9) / 0.45, 4);
+    const topstrip = document.getElementById('topstrip');
+    topstrip.style.display = t < 0.9 ? 'none' : 'block';
+    topstrip.style.transform = `translateY(${[90, 60, 30, 0][ts]}px)`;
+    // 3. YOURS 逐字跳格砸落 1.1 起，每字 0.16，四级缩放
+    ydivs.forEach((d, i) => {
+      if (t < 1.1 + i * 0.16) { d.style.display = 'none'; return; }
+      d.style.display = 'block';
+      const s = [1.5, 1.32, 1.16, 1.0][lv((t - 1.1 - i * 0.16) / 0.32, 4)];
+      d.style.transform = `scale(${s})`;
+      d.style.transformOrigin = '50% 90%';
+    });
+    // 4. EXPLORE·DISCOVER·SURVIVE 三步顶入 1.9
+    const ms = lv((t - 1.9) / 0.5, 4);
+    const midstrip = document.getElementById('midstrip');
+    midstrip.style.display = t < 1.9 ? 'none' : 'block';
+    midstrip.style.transform = `translateY(${[90, 60, 30, 0][ms]}px)`;
+    // 5. 人物精灵四步升起 2.1
+    const hk = lv((t - 2.1) / 0.5, 5);
+    const hiker = document.getElementById('hiker');
+    hiker.style.display = t < 2.1 ? 'none' : 'block';
+    hiker.style.transform = `translateY(${[96, 72, 48, 24, 0][hk]}px)`;
+    // 6. HUD 三步滑入 2.5
+    const hd = lv((t - 2.5) / 0.55, 4);
+    const hud = document.getElementById('hud');
+    hud.style.display = t < 2.5 ? 'none' : 'block';
+    hud.style.transform = `translateX(${[120, 80, 40, 0][hd]}px)`;
+    // 7. 红心闪烁 3.3 起（0.4s 亮 / 0.4s 灭）
+    const heart = document.getElementById('heart');
+    heart.style.display = (t >= 3.3 && Math.floor((t - 3.3) / 0.4) % 2 === 0) ? 'block' : 'none';
+    // 8. PRESS START 呼吸 4.0 起
+    const press = document.getElementById('press');
+    press.style.display = (t >= 4.0 && Math.floor((t - 4.0) / 0.66) % 2 === 0) ? 'block' : 'none';
+  }
+};
+</script>
+</body></html>

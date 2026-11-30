@@ -5,6 +5,8 @@ import { fetchHeatRank, type HeatRank } from '@/lib/heat'
 import { FAMILY_ORDER, MODULES } from '@/types'
 import { EntryCard } from '@/components/EntryCard'
 import { ComposeBar, type ComposeState } from '@/components/ComposeBar'
+import { MotionLibrary } from '@/components/MotionLibrary'
+import { MotionSandbox } from '@/components/MotionSandbox'
 import { LangContext, UI, FAMILY_EN, MODULE_DESC_EN, type Lang } from '@/i18n'
 
 /** 滚动入场动效 */
@@ -137,8 +139,8 @@ function App() {
                 的提示词、脚本公式或风格标签——<strong>看到喜欢的，复制即走</strong>。
               </p>
               <div className="intro-note">
-                <p>画面看图 · 镜头看动画 · 叙事看节拍 · 音乐听样 · 人设抄公式。</p>
-                <p>点任意卡片「＋拼搭」，底部拼搭栏会把六个模块的选择自动拼成一份完整创作简报。</p>
+                <p>画面看图 · 镜头看动画 · 叙事看节拍 · 音乐听样 · 人设抄公式 · 排版定秩序 · 动效挑用途。</p>
+                <p>点任意卡片「＋拼搭」，底部拼搭栏会把五个模块的选择自动拼成一份完整创作简报。</p>
               </div>
             </>
           ) : (
@@ -149,8 +151,8 @@ function App() {
                 <strong>see it, copy it, use it</strong>.
               </p>
               <div className="intro-note">
-                <p>Visuals by image · camera by animation · story by beats · music by sample · personas by formula.</p>
-                <p>Tap “＋ Add to brief” on any card and the bottom bar assembles your six picks into a complete creative brief.</p>
+                <p>Visuals by image · camera by animation · story by beats · music by sample · personas by formula · layout sets order · motion does the job.</p>
+                <p>Tap “＋ Add to brief” on any card and the bottom bar assembles your five picks into a complete creative brief.</p>
               </div>
             </>
           )}
@@ -209,6 +211,9 @@ function App() {
             </section>
           )
         })}
+
+        {(activeModule === 'all' || activeModule === 'type') && <MotionLibrary />}
+        {(activeModule === 'all' || activeModule === 'type') && <MotionSandbox />}
 
         <section className="howto">
           <h2 className="howto-title">{lang === 'zh' ? '怎么用这本图谱' : 'How to use this atlas'}</h2>

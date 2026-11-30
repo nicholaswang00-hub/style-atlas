@@ -1,0 +1,43 @@
+<!doctype html><html><head><meta charset="utf-8"><title>quote-freeze · preview</title>
+<style>body{margin:0;background:#0d0d0d;font-family:"Microsoft YaHei",Arial,sans-serif;display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px;color:#eee}
+#stage{width:1280px;height:720px;position:relative;background:#141414;overflow:hidden;box-shadow:0 4px 30px #000}
+#bar{display:flex;align-items:center;gap:12px;width:1280px}button{padding:8px 22px;font-size:15px;cursor:pointer}
+#prog{flex:1;height:6px;background:#333;position:relative;cursor:pointer}#fill{position:absolute;left:0;top:0;bottom:0;background:#4d8dff;width:0}
+#time{font-variant-numeric:tabular-nums;color:#999}#hint{color:#777;font-size:13px}</style></head><body>
+<div id="stage"></div>
+<div id="bar"><button id="btn">▶ 播放</button><div id="prog"><div id="fill"></div></div><span id="time"></span></div>
+<div id="hint">quote-freeze · 1280×720 预览 · 点击进度条跳转 · 正式出片进 OpenFilm（1920×1080）</div>
+<script>
+function clamp01(x){return Math.max(0,Math.min(1,x));}
+function eo(x){x=clamp01(x);return 1-Math.pow(1-x,3);}
+function ei(x){x=clamp01(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;}
+/* ---- quote-freeze 逻辑 ---- */
+const CONFIG={lines:['工作流只解决前 40%。','剩下的 60%，靠审美和专业认知。'],attribution:'—— 视觉参考图鉴 · 动效资产',text:'#f2f2f2',accent:'#e33b1e',fontSize:43,delay:0.3,lineGap:0.55}, DUR=5;
+const stage=document.getElementById('stage');
+let lh='';CONFIG.lines.forEach(()=>{lh+='<div style="font-size:'+CONFIG.fontSize+'px;line-height:1.5;font-weight:500;margin-top:-16px;"></div>';});
+stage.innerHTML='<div id="card" style="position:absolute;left:240px;top:220px;width:800px;">'+
+  '<div id="mark" style="font-size:100px;line-height:1;color:'+CONFIG.accent+';font-weight:700;">&ldquo;</div>'+
+  '<div id="lines">'+lh+'</div><div id="attr" style="margin-top:32px;font-size:19px;color:#8a8a8a;letter-spacing:2px;"></div></div>';
+const ls=document.getElementById('lines').children;
+CONFIG.lines.forEach((line,i)=>{ls[i].textContent=line;ls[i].style.color=CONFIG.text;});
+document.getElementById('attr').textContent=CONFIG.attribution;
+function frame(t){
+  document.getElementById('mark').style.opacity=eo((t-CONFIG.delay)/0.9);
+  for(let i=0;i<ls.length;i++){
+    const e=eo((t-CONFIG.delay-0.6-i*CONFIG.lineGap)/0.9);
+    ls[i].style.opacity=e;ls[i].style.transform='translateY('+((1-e)*30)+'px)';
+  }
+  document.getElementById('attr').style.opacity=eo((t-CONFIG.delay-0.6-CONFIG.lines.length*CONFIG.lineGap)/0.9);
+  document.getElementById('card').style.transform='scale('+(0.97+0.03*ei(t/DUR))+')';
+}
+let playing=false,t0=0,elapsed=0;
+const btn=document.getElementById('btn'),fill=document.getElementById('fill'),timeEl=document.getElementById('time');
+function draw(t){frame(t);fill.style.width=(t/DUR*100)+'%';timeEl.textContent=t.toFixed(1)+' / '+DUR.toFixed(1)+'s';}
+function tick(){if(!playing)return;const t=(performance.now()-t0)/1000+elapsed;
+  if(t>=DUR){playing=false;btn.textContent='↺ 重播';draw(DUR);return;}draw(t);requestAnimationFrame(tick);}
+btn.onclick=()=>{if(playing){playing=false;elapsed=(performance.now()-t0)/1000+elapsed;btn.textContent='▶ 继续';return;}
+  if(elapsed>=DUR)elapsed=0;playing=true;t0=performance.now();btn.textContent='⏸ 暂停';tick();};
+document.getElementById('prog').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();
+  elapsed=clamp01((e.clientX-r.left)/r.width)*DUR;if(!playing)draw(elapsed);else t0=performance.now();};
+draw(0);
+</script></body></html>

@@ -1,0 +1,115 @@
+<!doctype html>
+<html><head><meta charset="utf-8"></head>
+<body>
+<script type="module">
+/* 俄国构成主义 · 专属动效分镜
+   动法性格：一切沿海报自己的 +30° 斜轴进出；快、硬、宣传画式顿挫
+   元件：红楔形(形) / 群山照片 / 岩石 / 人物 / 标题大字(逐字斜飞) / 黑白红斜条幅 */
+const SRC = '/assets/t-construct.png';
+const PAPER = '#efe8d8', RED = '#c62b1f', INK = '#1a1a1a';
+const DUR = 4.6;
+
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const eoc = x => 1 - Math.pow(1 - x, 3);
+/* 斜轴单位向量（向右上）与逆向出发偏移 */
+const UX = 0.866, UY = -0.5;
+const slide = (el, t, delay, dur, dist, extra) => {
+  const p = eoc(clamp01((t - delay) / dur));
+  const d = (1 - p) * dist;
+  el.style.opacity = p >= 1 ? 1 : p * 1.4;
+  el.style.transform = 'translate(' + (-UX * d) + 'px,' + (-UY * d) + 'px)' + (extra ? extra(p) : '');
+};
+
+/* ---- 背景纸 ---- */
+document.body.insertAdjacentHTML('beforeend', '<div id="paper"></div>');
+
+/* ---- 红楔形：形随图，沿斜轴楔入 ---- */
+document.body.insertAdjacentHTML('beforeend',
+  '<div id="wedge" style="position:absolute;left:0;top:27%;width:34%;height:73%;background:' + RED + ';' +
+  'clip-path:polygon(0 0,0 100%,100% 100%);"></div>');
+
+/* ---- 裁片元件（示范图自己的图）---- */
+function crop(id, box) {
+  const [x, y, w, h] = box;
+  document.body.insertAdjacentHTML('beforeend',
+    '<div id="' + id + '" style="position:absolute;left:' + x + '%;top:' + y + '%;width:' + w + '%;height:' + h + '%;' +
+    'background-image:url(&quot;' + SRC + '&quot;);background-size:' + (100 / w * 100) + '% ' + (100 / h * 100) + '%;' +
+    'background-position:' + (x / (100 - w) * 100) + '% ' + (y / (100 - h) * 100) + '%;"></div>');
+}
+crop('mtn', [40, 0, 60, 62]);   // 群山照片（上右）
+crop('rock', [0, 66, 52, 34]);  // 岩石（左下）
+crop('fig', [21, 6, 23, 74]);   // 人物
+
+/* ---- 标题：字单独提出，逐字沿斜轴飞入 ---- */
+document.body.insertAdjacentHTML('beforeend',
+  '<div id="ttl" style="position:absolute;left:3%;top:4%;font-weight:900;transform-origin:left top;">' +
+  '<div id="l1" style="font-size:108px;color:' + INK + ';letter-spacing:2px;transform:scaleX(.84);transform-origin:left top;line-height:1;height:118px;"></div>' +
+  '<div id="l2" style="font-size:70px;color:' + RED + ';line-height:1.12;margin-top:10px;transform:scaleX(.88);transform-origin:left top;"></div>' +
+  '</div>');
+const FONT = "'Arial Narrow','Helvetica Neue',Arial,'PingFang SC',sans-serif";
+const l1 = document.getElementById('l1');
+[...'ЧЕЛОВЕК!'].forEach(ch => {
+  const s = document.createElement('span');
+  s.textContent = ch;
+  s.style.cssText = 'display:inline-block;font-family:' + FONT + ';white-space:pre;will-change:transform,opacity;';
+  l1.appendChild(s);
+});
+const l2 = document.getElementById('l2');
+const l2spans = [];
+['ТВОЙ ПУТЬ', 'К НОВЫМ', 'ВЕРШИНАМ'].forEach((line, li) => {
+  const d = document.createElement('div');
+  [...line].forEach(ch => {
+    const s = document.createElement('span');
+    s.textContent = ch;
+    s.style.cssText = 'display:inline-block;font-family:' + FONT + ';white-space:pre;will-change:transform,opacity;';
+    d.appendChild(s);
+    l2spans.push({ s, li });
+  });
+  l2.appendChild(d);
+});
+
+/* ---- 斜条幅：黑条白字 + 红条黑字 + 小字块，沿条幅自身方向扫入 ---- */
+document.body.insertAdjacentHTML('beforeend',
+  '<div id="strip" style="position:absolute;left:44%;top:56%;width:80%;transform:rotate(-31deg);transform-origin:left center;">' +
+  '<div id="s1" style="background:' + INK + ';color:#fff;font-family:' + FONT + ';font-weight:900;font-size:150px;line-height:1;padding:26px 60px 26px 120px;white-space:nowrap;width:max-content;">ДВИГАЙСЯ</div>' +
+  '<div id="s2" style="background:' + RED + ';color:' + INK + ';font-family:' + FONT + ';font-weight:900;font-size:88px;line-height:1;padding:14px 60px 14px 120px;white-space:nowrap;width:max-content;">ТОЛЬКО ВПЕРЕД!</div>' +
+  '</div>' +
+  '<div id="s3" style="position:absolute;left:70%;top:86%;background:' + RED + ';color:#fff;font-family:' + FONT + ';' +
+  'font-weight:700;font-size:30px;line-height:1.25;padding:16px 26px;transform:rotate(-31deg);transform-origin:left center;">ПРЕОДОЛЕВАЙ<br>ВСЕ ПРЕГРАДЫ<br>НА ПУТИ К ЦЕЛИ!</div>');
+
+/* ---- 帧 ---- */
+const W = document.getElementById('wedge'), MT = document.getElementById('mtn'),
+      RK = document.getElementById('rock'), FG = document.getElementById('fig'),
+      S1 = document.getElementById('s1'), S2 = document.getElementById('s2'), S3 = document.getElementById('s3');
+const l1s = l1.children;
+
+window.film = {
+  duration: DUR,
+  frame(t) {
+    document.body.style.cssText = 'margin:0;width:1920px;height:1080px;background:' + PAPER + ';overflow:hidden;position:relative;';
+    /* 形先入，图随斜轴 */
+    slide(W, t, 0.05, 0.45, 900);
+    slide(MT, t, 0.15, 0.6, 1000);
+    slide(RK, t, 0.3, 0.55, 800);
+    slide(FG, t, 0.45, 0.6, 700, p => ' rotate(' + ((1 - p) * -4) + 'deg)');
+    /* 标题逐字：沿斜轴，快 */
+    for (let i = 0; i < l1s.length; i++) {
+      const p = eoc(clamp01((t - 0.8 - i * 0.04) / 0.3));
+      const d = (1 - p) * 340;
+      l1s[i].style.opacity = Math.min(1, p * 1.5);
+      l1s[i].style.transform = 'translate(' + (-UX * d) + 'px,' + (-UY * d) + 'px)';
+    }
+    l2spans.forEach(({ s, li }, i) => {
+      const p = eoc(clamp01((t - 1.15 - li * 0.14 - i * 0.016) / 0.28));
+      const d = (1 - p) * 260;
+      s.style.opacity = Math.min(1, p * 1.5);
+      s.style.transform = 'translate(' + (-UX * d) + 'px,' + (-UY * d) + 'px)';
+    });
+    /* 条幅沿自身斜向扫入 */
+    slide(S1, t, 1.85, 0.5, 1200);
+    slide(S2, t, 2.0, 0.5, 1200);
+    slide(S3, t, 2.2, 0.4, 700);
+  }
+};
+</script>
+</body></html>

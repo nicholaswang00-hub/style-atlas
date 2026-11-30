@@ -1,0 +1,90 @@
+<!doctype html>
+<html><head><meta charset="utf-8"></head>
+<body>
+<script type="module">
+/* 新粗野主义 · 专属动效分镜
+   动法性格：硬砸——线性急停、无缓动曲线、每件带 12px 硬投影；像海报被一锤一锤钉上墙
+   元件：标题砖块(蓝底BEYOND/红底THE HORIZON) / 图标块 / 数据块 / 大插画整块 / 徽章 */
+const SRC = '/assets/t-neobrut.png';
+const BLUE = '#1d4fd1', RED = '#d92b1f', YELLOW = '#ffc907', INK = '#111111';
+const DUR = 3.2;
+
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+/* 硬切：线性 + 极短时长，p>0 即显形，结束干脆 */
+const snap = x => clamp01(x / 0.85);
+const HARD = 'box-shadow:12px 12px 0 ' + INK + ';';
+const FONT = "'Arial Black','Helvetica Neue','PingFang SC','Microsoft YaHei',sans-serif";
+
+document.body.insertAdjacentHTML('beforeend', '<div id="frame"></div>');
+
+function crop(id, box, shadow) {
+  const [x, y, w, h] = box;
+  document.body.insertAdjacentHTML('beforeend',
+    '<div id="' + id + '" style="position:absolute;left:' + x + '%;top:' + y + '%;width:' + w + '%;height:' + h + '%;' +
+    'background-image:url(&quot;' + SRC + '&quot;);background-size:' + (100 / w * 100) + '% ' + (100 / h * 100) + '%;' +
+    'background-position:' + (x / (100 - w) * 100) + '% ' + (y / (100 - h) * 100) + '%;' +
+    (shadow ? HARD : '') + 'border:6px solid ' + INK + ';box-sizing:border-box;"></div>');
+}
+
+/* 左半栅格元件（位置沿用示范图版面） */
+crop('icon-mtn', [2, 2, 15, 14], false);
+crop('globe', [38.5, 2, 14.5, 14], false);
+crop('arrow', [2, 63, 15, 22], false);
+crop('ast', [2, 86, 15, 13], false);
+crop('icon-sun', [38.5, 86, 14.5, 13], false);
+crop('hero', [54, 2, 45, 96], true);      /* 右半大插画：整块砸入 */
+crop('badge', [86.5, 83, 12, 15], true);  /* NO PLAN NO LIMITS 徽章 */
+
+/* 标题砖：蓝底黑字 BEYOND / 红底黑字 THE HORIZON */
+document.body.insertAdjacentHTML('beforeend',
+  '<div id="t1b" style="position:absolute;left:2%;top:18%;width:47%;height:26%;background:' + BLUE + ';border:6px solid ' + INK + ';' + HARD + '"></div>' +
+  '<div id="t1" style="position:absolute;left:3.2%;top:19.5%;font-family:' + FONT + ';font-weight:900;font-size:190px;color:' + INK + ';line-height:1;">BEYOND</div>' +
+  '<div id="t2b" style="position:absolute;left:2%;top:45.5%;width:47.5%;height:17%;background:' + RED + ';border:6px solid ' + INK + ';' + HARD + '"></div>' +
+  '<div id="t2" style="position:absolute;left:3.2%;top:46.5%;font-family:' + FONT + ';font-weight:900;font-size:118px;color:' + INK + ';line-height:1;">THE HORIZON</div>');
+
+/* 文字块：EXPLORE 词块 / 数据词块 / ADVENTURE 词块 */
+document.body.insertAdjacentHTML('beforeend',
+  '<div id="w1" style="position:absolute;left:18%;top:2%;width:19%;height:15.5%;background:#fff;border:6px solid ' + INK + ';' +
+  'font-family:' + FONT + ';font-weight:900;font-size:44px;color:' + INK + ';line-height:1.12;padding:10px 0 0 20px;box-sizing:border-box;">EXPLORE<br>DREAM<br>DISCOVER</div>' +
+  '<div id="w2" style="position:absolute;left:18%;top:63%;width:19.5%;height:22%;background:#fff;border:6px solid ' + INK + ';' +
+  'font-family:' + FONT + ';font-weight:900;color:' + INK + ';padding:12px 0 0 20px;box-sizing:border-box;">' +
+  '<div style="font-size:40px;line-height:1.1;">THE WORLD<br>AWAITS</div>' +
+  '<div style="width:70%;height:5px;background:' + INK + ';margin:8px 0;"></div>' +
+  '<div style="font-size:30px;line-height:1.25;">GO FARTER<br>SEE MORE<br>LIVE FULLY</div></div>' +
+  '<div id="w3b" style="position:absolute;left:38.5%;top:63%;width:14.5%;height:22%;background:' + BLUE + ';border:6px solid ' + INK + ';' + HARD + '"></div>' +
+  '<div id="w3" style="position:absolute;left:40%;top:64.5%;font-family:' + FONT + ';font-weight:900;font-size:104px;color:#fff;line-height:.95;">20<br>25</div>' +
+  '<div id="w4" style="position:absolute;left:18%;top:86%;width:19.5%;height:13%;background:#fff;border:6px solid ' + INK + ';' +
+  'font-family:' + FONT + ';font-weight:900;font-size:44px;color:' + INK + ';line-height:1.15;padding:16px 0 0 20px;box-sizing:border-box;">ADVENTURE<br>IS CALLING →</div>');
+
+const IDS = ['frame', 't1b', 't1', 't2b', 't2', 'icon-mtn', 'w1', 'globe', 'hero',
+             'arrow', 'w2', 'w3b', 'w3', 'ast', 'w4', 'icon-sun', 'badge'];
+const E = {};
+IDS.forEach(id => E[id] = document.getElementById(id));
+
+/* 出场表：id → [delay, 方向] 方向: up|down|left|right */
+const CUE = [
+  ['frame', 0.0, 'up'], ['t1b', 0.1, 'up'], ['t1', 0.1, 'up'],
+  ['t2b', 0.22, 'left'], ['t2', 0.22, 'left'],
+  ['icon-mtn', 0.36, 'left'], ['w1', 0.44, 'up'], ['globe', 0.52, 'right'],
+  ['hero', 0.62, 'right'],
+  ['arrow', 0.78, 'down'], ['w2', 0.86, 'up'], ['w3b', 0.94, 'down'], ['w3', 0.94, 'down'],
+  ['ast', 1.06, 'left'], ['w4', 1.14, 'up'], ['icon-sun', 1.22, 'right'],
+  ['badge', 1.34, 'down'],
+];
+const VEC = { up: [0, -70], down: [0, 70], left: [-90, 0], right: [90, 0] };
+
+window.film = {
+  duration: DUR,
+  frame(t) {
+    document.body.style.cssText = 'margin:0;width:1920px;height:1080px;background:#fff;overflow:hidden;position:relative;';
+    for (const [id, delay, dir] of CUE) {
+      const p = snap((t - delay) / 0.13);       /* 线性硬切，0.13s 内砸到位 */
+      const [vx, vy] = VEC[dir];
+      const el = E[id];
+      el.style.opacity = p;
+      el.style.transform = 'translate(' + vx * (1 - p) + 'px,' + vy * (1 - p) + 'px)';
+    }
+  }
+};
+</script>
+</body></html>

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>t-handletter 手账便签 · 便签旋转上墙</title>
+<style>
+  html, body { margin:0; padding:0; background:#141210; overflow:hidden; }
+  #stage { position:relative; width:1920px; height:1080px; overflow:hidden;
+           background:#ece0d0 url('/assets/t-handletter-paper.jpg') repeat;
+           opacity:0; }
+  .actor { position:absolute; background-image:url('/assets/t-handletter.png');
+           background-size:1620px 1080px; opacity:0; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <!-- 底部山水（先铺上） -->
+  <div class="actor" id="landscape" style="left:150px;top:622px;width:1620px;height:458px;background-position:0px -622px;"></div>
+  <!-- 主标题字 -->
+  <div class="actor" id="title" style="left:487px;top:58px;width:1065px;height:559px;background-position:-337px -58px;"></div>
+  <!-- 左上粉色便签（含胶带） -->
+  <div class="actor" id="notePink" style="left:171px;top:8px;width:311px;height:350px;background-position:-21px -8px;"></div>
+  <!-- 右上黄色便签（含蓝胶带） -->
+  <div class="actor" id="noteYellow" style="left:1466px;top:8px;width:304px;height:348px;background-position:-1316px -8px;"></div>
+  <!-- 左中云朵气泡 -->
+  <div class="actor" id="cloud" style="left:173px;top:378px;width:316px;height:237px;background-position:-23px -378px;"></div>
+  <!-- 右下紫色便签（含粉点胶带） -->
+  <div class="actor" id="notePurple" style="left:1488px;top:570px;width:283px;height:348px;background-position:-1338px -570px;"></div>
+  <!-- 中下 keep going 三行 -->
+  <div class="actor" id="keeps" style="left:918px;top:631px;width:316px;height:185px;background-position:-768px -631px;"></div>
+  <!-- 登山者 -->
+  <div class="actor" id="hiker" style="left:393px;top:557px;width:200px;height:517px;background-position:-243px -557px;"></div>
+  <!-- 右侧弯箭头（CLIMB 旁） -->
+  <div class="actor" id="arrow" style="left:1530px;top:340px;width:148px;height:264px;background-position:-1380px -340px;"></div>
+  <!-- 右侧小爱心涂鸦 -->
+  <div class="actor" id="heart" style="left:1673px;top:367px;width:70px;height:68px;background-position:-1523px -367px;"></div>
+  <!-- 圈注文字 -->
+  <div class="actor" id="circled" style="left:1178px;top:778px;width:327px;height:200px;background-position:-1028px -778px;"></div>
+  <svg id="ring" width="327" height="200" viewBox="0 0 327 200"
+       style="position:absolute;left:1178px;top:778px;opacity:0;">
+    <ellipse cx="147.4" cy="86.8" rx="137.6" ry="82.3" transform="rotate(-4 147.4 86.8)"
+             pathLength="1" fill="none" stroke="#c94f70" stroke-width="7"
+             stroke-linecap="round" style="stroke-dasharray:1;stroke-dashoffset:1;"/>
+  </svg>
+</div>
+<script>
+const DUR = 8;
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const eoC = x => 1 - Math.pow(1 - x, 3);
+const $ = id => document.getElementById(id);
+
+// 登山者羽化（亮调天空 crop 融入纸/山水底，隐藏矩形边）
+(function feather() {
+  const m = 'radial-gradient(ellipse 60% 55% at 50% 50%, black 62%, transparent 85%)';
+  const h = $('hiker');
+  h.style.webkitMaskImage = m; h.style.maskImage = m;
+})();
+
+// [元素, 开始t, 时长, 更新函数(p为0..1)]
+const CUES = [
+  ['stage',      0.00, 0.50, p => { $('stage').style.opacity = p; }],
+  ['landscape',  0.40, 0.80, p => { const e = eoC(p), el = $('landscape');
+      el.style.opacity = Math.min(1, p * 2);
+      el.style.clipPath = `inset(0 0 ${(1 - e) * 100}% 0)`; }],
+  ['title',      0.70, 1.00, p => { const e = eoC(p), el = $('title');
+      el.style.opacity = Math.min(1, p * 2.2);
+      el.style.transform = `translateY(${(1 - e) * 24}px) rotate(${(1 - e) * -1.2}deg)`; }],
+  ['notePink',   1.50, 0.55, p => { const e = eoC(p), el = $('notePink');
+      el.style.opacity = Math.min(1, p * 2.5);
+      el.style.transform = `translateY(${(1 - e) * -46}px) rotate(${(1 - e) * -9}deg)`; }],
+  ['noteYellow', 2.20, 0.55, p => { const e = eoC(p), el = $('noteYellow');
+      el.style.opacity = Math.min(1, p * 2.5);
+      el.style.transform = `translateY(${(1 - e) * -46}px) rotate(${(1 - e) * 8}deg)`; }],
+  ['cloud',      2.85, 0.55, p => { const e = eoC(p), el = $('cloud');
+      el.style.opacity = Math.min(1, p * 2.2);
+      el.style.transform = `translate(${(1 - e) * -18}px, ${(1 - e) * 10}px) scale(${0.65 + 0.35 * e})`; }],
+  ['notePurple', 3.45, 0.55, p => { const e = eoC(p), el = $('notePurple');
+      el.style.opacity = Math.min(1, p * 2.5);
+      el.style.transform = `translateY(${(1 - e) * -46}px) rotate(${(1 - e) * -8}deg)`; }],
+  ['keeps',      4.15, 0.60, p => { const e = eoC(p), el = $('keeps');
+      el.style.opacity = Math.min(1, p * 2.2);
+      el.style.clipPath = `inset(0 ${(1 - e) * 100}% 0 0)`; }],
+  ['hiker',      1.05, 0.70, p => { const e = eoC(p), el = $('hiker');
+      el.style.opacity = Math.min(1, p * 2);
+      el.style.transform = `translateY(${(1 - e) * 26}px)`; }],
+  ['heart',      5.50, 0.45, p => { const e = eoC(p), el = $('heart');
+      el.style.opacity = Math.min(1, p * 2.5);
+      el.style.transform = `scale(${0.4 + 0.6 * e}) rotate(${(1 - e) * 14}deg)`; }],
+  ['arrow',      3.90, 0.50, p => { const e = eoC(p), el = $('arrow');
+      el.style.opacity = Math.min(1, p * 2.5);
+      el.style.transform = `translate(${(1 - e) * 30}px, ${(1 - e) * -20}px) rotate(${(1 - e) * 10}deg)`; }],
+  ['circled',    5.80, 0.45, p => { const e = eoC(p), el = $('circled');
+      el.style.opacity = Math.min(1, p * 2.5);
+      el.style.transform = `translateY(${(1 - e) * 12}px)`; }],
+  ['ring',       6.30, 0.85, p => { const e = eoC(p), el = $('ring');
+      el.style.opacity = clamp01(p * 3);
+      el.querySelector('ellipse').style.strokeDashoffset = 1 - e; }],
+];
+
+const state = new Map();
+window.film = {
+  duration: DUR,
+  frame(t) {
+    for (const [id, t0, dur, fn] of CUES) {
+      const p = clamp01((t - t0) / dur);
+      const prev = state.get(id);
+      if (prev !== p) { state.set(id, p); fn(p); }
+    }
+  }
+};
+</script>
+</body>
+</html>

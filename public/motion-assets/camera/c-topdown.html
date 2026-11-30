@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>c-topdown 鸟瞰俯拍 · 升降呼吸</title>
+<style>
+  html, body { margin:0; padding:0; background:#0a0a0a; overflow:hidden; }
+  #stage { position:relative; width:1920px; height:1080px; overflow:hidden; background:#0a0a0a; }
+  #zoom { position:absolute; inset:0; will-change:transform; }
+  #img { position:absolute; left:150px; top:0; width:1620px; height:1080px; }
+  #grid { position:absolute; left:150px; top:0; width:1620px; height:1080px; opacity:0;
+          background-image:linear-gradient(rgba(255,255,255,.10) 1px, transparent 1px),
+                           linear-gradient(90deg, rgba(255,255,255,.10) 1px, transparent 1px);
+          background-size:81px 54px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="zoom">
+    <img id="img" src="/assets/c-topdown.png" alt="">
+    <div id="grid"></div>
+  </div>
+</div>
+<script>
+const DUR = 5;
+const TAU = Math.PI * 2;
+const zoom = document.getElementById('zoom');
+const grid = document.getElementById('grid');
+// 凝视点：山脊上的旅人（画面右下黄金区）
+const OX = 1150, OY = 640;
+
+window.film = {
+  duration: DUR,
+  frame(t) {
+    const p = (t % DUR) / DUR;
+    // 一个完整呼吸周期：推近再拉回，接缝处速度为零，循环无缝
+    const c = 1 - Math.cos(TAU * p);          // 0→2→0
+    const s = 1.19 + 0.05 * c;                // 满幅覆盖(1.19) → 1.28 → 1.19
+    const dx = 26 * Math.sin(TAU * p);        // 整数周期漂移
+    const dy = 18 * Math.sin(TAU * p + 1.2);
+    const r = 1.1 * Math.sin(TAU * p + 0.6);  // 微幅盘旋
+    zoom.style.transformOrigin = OX + 'px ' + OY + 'px';
+    zoom.style.transform = `translate(${dx}px,${dy}px) rotate(${r}deg) scale(${s})`;
+    // 升到高空时地图坐标淡入（高度感）
+    grid.style.opacity = (0.10 * (c / 2)).toFixed(3);
+  },
+};
+</script>
+</body>
+</html>

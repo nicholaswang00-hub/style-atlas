@@ -1,0 +1,103 @@
+<!doctype html>
+<html><head><meta charset="utf-8"></head>
+<body>
+<script type="module">
+/* 像素风 · 专属动效分镜
+   动法性格：8-bit——一切量化到 8fps 硬切，无缓动无淡入；
+            场景以像素大块随机溶解显影，标题阶梯跳落，小人踏步走入，
+            徽章最后弹入闪一下（经典游戏对话框）
+   元件：示范图自身的 THE WORLD IS / YOURS / EXPLORE·DISCOVER·SURVIVE /
+        山水场景 / 地面 / 像素小人 / COURAGE 徽章 */
+const SRC = '/assets/t-pixel.png';
+const NAVY = '#16233f';
+const DUR = 3.4;
+
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const qp = (raw, n) => Math.floor(clamp01(raw) * n) / n;   /* 进度量化到 n 级（8-bit 阶梯） */
+
+document.body.insertAdjacentHTML('beforeend', '<div id="frame"></div>');
+
+function crop(id, box, extra) {
+  const [x, y, w, h] = box;
+  const px = w >= 100 ? 0 : x / (100 - w) * 100;
+  const py = h >= 100 ? 0 : y / (100 - h) * 100;
+  document.body.insertAdjacentHTML('beforeend',
+    '<div id="' + id + '" style="position:absolute;left:' + x + '%;top:' + y + '%;width:' + w + '%;height:' + h + '%;' +
+    'background-image:url(&quot;' + SRC + '&quot;);background-size:' + (100 / w * 100) + '% ' + (100 / h * 100) + '%;' +
+    'background-position:' + px + '% ' + py + '%;"' +
+    (extra || '') + '></div>');
+}
+
+/* 硬切出现（瞬显，无过渡） */
+function hard(id, box, t0) {
+  crop(id, box, 'data-h="' + t0 + '" data-hard="1"');
+}
+/* 场景溶解：背景图上盖一层 NAVY 像素格，按乱序时刻逐格瞬灭 */
+function dissolve(id, box, t0, t1, cols, rows, seed) {
+  crop(id, box, 'data-dis="1"');
+  const [x, y, w, h] = box;
+  let s = seed;
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const order = [];
+  for (let i = 0; i < cols * rows; i++) order.push(i);
+  for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = order[i]; order[i] = order[j]; order[j] = t; }
+  const host = document.getElementById(id);
+  for (let k = 0; k < order.length; k++) {
+    const c = order[k] % cols, r = Math.floor(order[k] / cols);
+    const tt = t0 + (t1 - t0) * (k / (order.length - 1));
+    host.insertAdjacentHTML('beforeend',
+      '<div data-cell="' + tt + '" style="position:absolute;left:' + (c * 100 / cols) + '%;top:' + (r * 100 / rows) + '%;' +
+      'width:' + (100 / cols + 0.15) + '%;height:' + (100 / rows + 0.15) + '%;background:' + NAVY + ';"></div>');
+  }
+}
+/* 量化跳动：raw 进度经 eoc 后量化成 n 级（阶梯位移） */
+function hop(id, box, t0, dur, n, fromX, fromY) {
+  crop(id, box, 'data-p="' + t0 + '" data-u="' + dur + '" data-n="' + n + '" data-fx="' + fromX + '" data-fy="' + fromY + '" data-hop="1"');
+}
+/* 两档弹跳：0→1.15→1.0，8fps 阶梯 */
+function pop(id, box, t0) {
+  crop(id, box, 'data-p="' + t0 + '" data-pop="1"');
+}
+
+/*  actors */
+dissolve('scene', [0, 39.5, 100, 44], 0.55, 2.0, 12, 6, 4211);   /* 山水像素溶解 */
+dissolve('ground', [0, 83.5, 100, 16.5], 1.3, 2.5, 12, 3, 9917); /* 地面像素溶解 */
+hard('stripTop', [14, 1, 72, 7], 2.2);                            /* THE WORLD IS 瞬显 */
+hop('title', [10, 7.5, 80, 25], 2.3, 0.55, 6, 0, -34);            /* YOURS 阶梯跳落 */
+hard('subtitle', [16, 33, 68, 6.5], 2.95);                        /* EXPLORE·DISCOVER·SURVIVE 瞬显 */
+hop('sprite', [19.5, 46, 14, 36], 3.0, 0.3, 4, -22, 0);           /* 小人踏步走入 */
+pop('badge', [74, 78, 25, 16.5], 3.25);                           /* 徽章弹入 */
+
+const E = {};
+document.querySelectorAll('div[data-hard],div[data-hop],div[data-pop]').forEach(el => { E[el.id] = el; });
+const DISSOLVERS = [...document.querySelectorAll('div[data-dis]')];
+
+window.film = {
+  duration: DUR,
+  frame(t) {
+    document.body.style.cssText = 'margin:0;width:1920px;height:1080px;background:' + NAVY + ';overflow:hidden;position:relative;';
+    for (const id in E) {
+      const el = E[id];
+      if (el.dataset.hard) {
+        el.style.opacity = t >= +el.dataset.h ? 1 : 0;
+      } else if (el.dataset.hop) {
+        const p = qp((t - +el.dataset.p) / +el.dataset.u, +el.dataset.n);
+        const e = 1 - Math.pow(1 - p, 2);
+        el.style.opacity = p > 0 ? 1 : 0;
+        el.style.transform = 'translate(' + (+el.dataset.fx * (1 - e)) + '%,' + (+el.dataset.fy * (1 - e)) + '%)';
+      } else if (el.dataset.pop) {
+        const q = qp((t - +el.dataset.p) / 0.22, 2);          /* 0 → 0.5 → 1.0 两档 */
+        const s = q === 0 ? 0 : q < 1 ? 1.18 : 1.0;
+        el.style.opacity = q > 0 ? 1 : 0;
+        el.style.transform = 'scale(' + s + ')';
+      }
+    }
+    for (const host of DISSOLVERS) {
+      host.querySelectorAll('div[data-cell]').forEach(c => {
+        c.style.opacity = t >= +c.dataset.cell ? 0 : 1;
+      });
+    }
+  }
+};
+</script>
+</body></html>

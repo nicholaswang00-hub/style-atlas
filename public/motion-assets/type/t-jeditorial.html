@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>t-jeditorial 日式杂志 · 竖排呼吸</title>
+<style>
+  html, body { margin:0; padding:0; background:#141210; overflow:hidden; }
+  #stage { position:relative; width:1920px; height:1080px; overflow:hidden;
+           background:#dbd1c1; opacity:0; }
+  .actor { position:absolute; background-image:url('/assets/t-jeditorial.png');
+           background-size:1620px 1080px; opacity:0; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <!-- 中央写真带（先铺开） -->
+  <div class="actor" id="photo" style="left:150px;top:348px;width:1620px;height:411px;background-position:0px -348px;"></div>
+  <!-- 大标题三列：右起 旅は / 自分に / 還る時間 -->
+  <div class="actor" id="titleA" style="left:1562px;top:34px;width:209px;height:335px;background-position:-1412px -34px;"></div>
+  <div class="actor" id="titleB" style="left:1405px;top:40px;width:169px;height:340px;background-position:-1255px -40px;"></div>
+  <div class="actor" id="titleC" style="left:1242px;top:44px;width:232px;height:411px;background-position:-1092px -44px;"></div>
+  <!-- 上部正文竖列组 -->
+  <div class="actor" id="upper" style="left:967px;top:40px;width:322px;height:332px;background-position:-817px -40px;"></div>
+  <!-- 左：interview 松本穂高 块 -->
+  <div class="actor" id="interview" style="left:224px;top:42px;width:274px;height:253px;background-position:-74px -42px;"></div>
+  <!-- 左中：特集 栏 -->
+  <div class="actor" id="tokushu" style="left:767px;top:42px;width:74px;height:316px;background-position:-617px -42px;"></div>
+  <!-- 写真带上的圆形路徽 -->
+  <div class="actor" id="badge" style="left:197px;top:396px;width:248px;height:248px;background-position:-47px -396px;"></div>
+  <svg id="badgeRing" width="248" height="248" viewBox="0 0 248 248"
+       style="position:absolute;left:197px;top:396px;opacity:0;">
+    <circle cx="124.4" cy="123.5" r="118" pathLength="1" fill="none" stroke="#3a3630"
+            stroke-width="3" style="stroke-dasharray:1;stroke-dashoffset:1;"/>
+  </svg>
+  <!-- 右：ルポ 竖列（写真带上） -->
+  <div class="actor" id="rupo" style="left:1547px;top:396px;width:148px;height:285px;background-position:-1397px -396px;"></div>
+  <!-- 底部信息带 -->
+  <div class="actor" id="bottom" style="left:150px;top:757px;width:1620px;height:323px;background-position:0px -757px;"></div>
+</div>
+<script>
+const DUR = 8.5;
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const eoC = x => 1 - Math.pow(1 - x, 3);
+const $ = id => document.getElementById(id);
+
+// 呼吸相位：右栏先行，逐列向左传递
+const BREATHE = [
+  ['titleA', 0.0], ['titleB', 0.5], ['titleC', 1.0], ['upper', 1.5],
+  ['interview', 2.2], ['tokushu', 1.8], ['rupo', 0.8], ['bottom', 2.6],
+];
+
+const CUES = [
+  ['stage',     0.00, 0.50, p => { $('stage').style.opacity = p; }],
+  ['photo',     0.20, 1.00, p => { const e = eoC(p), el = $('photo');
+      el.style.opacity = Math.min(1, p * 2);
+      el.style.clipPath = `inset(0 ${(1 - e) * 50}% 0 ${(1 - e) * 50}%)`; }],
+  ['titleA',    1.00, 0.90, p => { const e = eoC(p), el = $('titleA');
+      el.style.opacity = Math.min(1, p * 2);
+      el.style.clipPath = `inset(${(1 - e) * 100}% 0 0 0)`; }],
+  ['titleB',    1.30, 0.90, p => { const e = eoC(p), el = $('titleB');
+      el.style.opacity = Math.min(1, p * 2);
+      el.style.clipPath = `inset(${(1 - e) * 100}% 0 0 0)`; }],
+  ['titleC',    1.60, 0.90, p => { const e = eoC(p), el = $('titleC');
+      el.style.opacity = Math.min(1, p * 2);
+      el.style.clipPath = `inset(${(1 - e) * 100}% 0 0 0)`; }],
+  ['upper',     1.90, 0.80, p => { const e = eoC(p), el = $('upper');
+      el.style.opacity = Math.min(1, p * 2);
+      el.style.clipPath = `inset(${(1 - e) * 100}% 0 0 0)`; }],
+  ['interview', 2.20, 0.70, p => { const e = eoC(p), el = $('interview');
+      el.style.opacity = Math.min(1, p * 2.2);
+      el.style.transform = `translateY(${(1 - e) * 18}px)`; }],
+  ['tokushu',   2.50, 0.60, p => { const e = eoC(p), el = $('tokushu');
+      el.style.opacity = Math.min(1, p * 2.2);
+      el.style.transform = `translateY(${(1 - e) * 14}px)`; }],
+  ['badge',     1.50, 0.50, p => { const el = $('badge');
+      el.style.opacity = clamp01(p * 2); }],
+  ['badgeRing', 1.60, 1.00, p => { const e = eoC(p), el = $('badgeRing');
+      el.style.opacity = clamp01(p * 3);
+      el.querySelector('circle').style.strokeDashoffset = 1 - e; }],
+  ['rupo',      2.70, 0.60, p => { const e = eoC(p), el = $('rupo');
+      el.style.opacity = Math.min(1, p * 2);
+      el.style.clipPath = `inset(${(1 - e) * 100}% 0 0 0)`; }],
+  ['bottom',    2.90, 0.80, p => { const e = eoC(p), el = $('bottom');
+      el.style.opacity = Math.min(1, p * 2);
+      el.style.clipPath = `inset(0 0 ${(1 - e) * 100}% 0)`; }],
+];
+
+const state = new Map();
+window.film = {
+  duration: DUR,
+  frame(t) {
+    for (const [id, t0, dur, fn] of CUES) {
+      const p = clamp01((t - t0) / dur);
+      const prev = state.get(id);
+      if (prev !== p) { state.set(id, p); fn(p); }
+    }
+    // 4.2s 起：竖排各列轻轻起伏呼吸（不做整带 filter，避免与上方演员色调错位）
+    if (t > 4.2) {
+      const bt = t - 4.2;
+      for (const [id, ph] of BREATHE) {
+        const y = 1.6 * Math.sin(2 * Math.PI * bt / 3.4 - ph * 0.55);
+        $(id).style.transform = `translateY(${y.toFixed(2)}px)`;
+      }
+    }
+  }
+};
+</script>
+</body>
+</html>

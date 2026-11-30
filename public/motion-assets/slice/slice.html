@@ -1,0 +1,77 @@
+<!doctype html>
+<html><head><meta charset="utf-8"></head>
+<body>
+<script type="module">
+/* ================= CONFIG：试衣间切片引擎 =================
+   src    示范图路径；bg 底色；tiles 切片框（百分比 x,y,w,h）
+   mode   slide 错峰滑入 | flip 逐块翻牌 | wipe 横向擦除 | pop 弹性弹入 */
+const CONFIG = {
+  src: '/assets/t-neobrut.png',
+  bg: '#ffffff',
+  accent: '#ff5c00',
+  tiles: [[0,0,55,38],[0,38,27,30],[27,38,28,30],[0,68,27,30],[27,68,28,30],[55,0,45,55],[55,55,45,45]],
+  mode: 'slide',
+  stagger: 0.12,
+  inDur: 0.75,
+  dur: 6,
+  gap: 1.6,
+};
+/* ========================================================== */
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const easeOutCubic = x => 1 - Math.pow(1 - x, 3);
+const easeOutBack = x => { const c = 1.70158; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const G = CONFIG.gap;
+
+document.body.insertAdjacentHTML('beforeend', '<div id="root"></div>');
+const root = document.getElementById('root');
+const els = CONFIG.tiles.map(([x, y, w, h]) => {
+  const bx = x + G / 2, by = y + G / 2, bw = w - G, bh = h - G;
+  const d = document.createElement('div');
+  d.style.cssText =
+    'position:absolute;' +
+    'left:' + bx + '%;top:' + by + '%;width:' + bw + '%;height:' + bh + '%;' +
+    'background-image:url("' + CONFIG.src + '");' +
+    'background-size:' + (100 / bw * 100) + '% ' + (100 / bh * 100) + '%;' +
+    'background-position:' + (bx / (100 - bw) * 100) + '% ' + (by / (100 - bh) * 100) + '%;' +
+    'box-shadow:0 14px 44px rgba(0,0,0,.35);border-radius:8px;will-change:transform,opacity;';
+  root.appendChild(d);
+  return d;
+});
+const N = els.length;
+
+window.film = {
+  duration: CONFIG.dur,
+  frame(t) {
+    document.body.style.cssText =
+      'margin:0;width:1920px;height:1080px;background:' + CONFIG.bg +
+      ';overflow:hidden;position:relative;';
+    for (let i = 0; i < N; i++) {
+      const raw = clamp01((t - 0.25 - i * CONFIG.stagger) / CONFIG.inDur);
+      const el = els[i];
+      const dir = i % 2 === 0 ? -1 : 1;
+      if (CONFIG.mode === 'flip') {
+        const e = easeOutCubic(raw);
+        el.style.opacity = Math.min(1, e * 1.6);
+        el.style.transform = 'perspective(1600px) rotateY(' + ((1 - e) * 88) + 'deg)';
+        el.style.clipPath = 'none';
+      } else if (CONFIG.mode === 'wipe') {
+        const e = easeOutCubic(raw);
+        el.style.opacity = 1;
+        el.style.transform = 'none';
+        el.style.clipPath = 'inset(0 ' + ((1 - e) * 100) + '% 0 0)';
+      } else if (CONFIG.mode === 'pop') {
+        const e = easeOutBack(raw);
+        el.style.opacity = Math.min(1, raw * 1.8);
+        el.style.transform = 'scale(' + Math.max(0.001, e) + ')';
+        el.style.clipPath = 'none';
+      } else { // slide 默认：左右交替 + 轻微下沉
+        const e = easeOutCubic(raw);
+        el.style.opacity = e;
+        el.style.transform = 'translateX(' + ((1 - e) * dir * 460) + 'px) translateY(' + ((1 - e) * 90) + 'px)';
+        el.style.clipPath = 'none';
+      }
+    }
+  }
+};
+</script>
+</body></html>

@@ -10,7 +10,7 @@ export const useLang = () => useContext(LangContext)
 export const UI: Record<Lang, Record<string, string>> = {
   zh: {
     vol: 'VOL.07 · 扩充版',
-    countSuffix: '词条 / 6 模块',
+    countSuffix: '词条 / 7 模块',
     tag: '创作对齐参考库',
     navAll: '全部',
     familyCount: '条',
@@ -41,6 +41,12 @@ export const UI: Record<Lang, Record<string, string>> = {
     feedbackDesc: '哪个词条对你最有用？希望增加什么风格？告诉我们。',
     feedbackSurvey: '填写问卷（微信可开）→',
     feedbackIssue: 'GitHub Issues →',
+    motionLibrary: '动效资产库',
+    motionLibraryEn: 'Motion Asset Library',
+    motionGroupLabel: '动效资产',
+    motionDesc: '27 个参数化动效元元素：每个都是「改 CONFIG 数值即换皮」的纯代码资产，可直接进 OpenFilm 时间轴。按用途挑：先想「这条片子要干什么活」，再点卡片看动效。',
+    motionUsedBy: '个词条在用',
+    motionBatch: '进货批次',
     icpLicense: '沪ICP备2026058359号-1',
     heatStrip: '本周热门',
     sortHeat: '按热度',
@@ -48,7 +54,7 @@ export const UI: Record<Lang, Record<string, string>> = {
   },
   en: {
     vol: 'VOL.07 · Expanded',
-    countSuffix: 'entries · 6 modules',
+    countSuffix: 'entries · 7 modules',
     tag: 'A Creative Alignment Reference',
     navAll: 'All',
     familyCount: '',
@@ -79,6 +85,12 @@ export const UI: Record<Lang, Record<string, string>> = {
     feedbackDesc: 'Which entry helped you most? What styles should we add? Tell us.',
     feedbackSurvey: 'Take the survey →',
     feedbackIssue: 'GitHub Issues →',
+    motionLibrary: 'Motion Asset Library',
+    motionLibraryEn: '动效资产库',
+    motionGroupLabel: 'Motion Assets',
+    motionDesc: '27 parameterized motion meta-elements — pure-code assets where swapping CONFIG values reskins the look, ready to drop onto an OpenFilm timeline. Pick by job: decide what the clip must do, then tap a card to see it move.',
+    motionUsedBy: 'entries use this',
+    motionBatch: 'Batch',
     icpLicense: '沪ICP备2026058359号-1',
     heatStrip: 'Trending this week',
     sortHeat: 'By heat',
@@ -99,6 +111,7 @@ export const FAMILY_EN: Record<string, string> = {
   时间与特效: 'Time & Effects',
   构图: 'Composition',
   组合运镜: 'Combo Moves',
+  景深与焦点: 'Depth & Focus',
   经典骨架: 'Classic Frameworks',
   时间结构: 'Time Structures',
   伏笔与悬念: 'Setup & Suspense',
@@ -119,7 +132,7 @@ export const MODULE_DESC_EN: Record<ModuleId, string> = {
   visual:
     'Each style = a sample image of the same subject + copy-ready English prompt + negative prompt + keywords. Same protagonist, same composition — style differences at a glance.',
   camera:
-    'Each shot/move = demo clip + camera–subject diagram animation + prompt formula + suitable moods. Feel the motion first, then read the setup; combo moves at the end are for appreciation, without diagrams.',
+    'Each shot/move = demo clip or sample still + prompt formula + suitable moods; classic entries add a camera–subject diagram animation. Feel the motion first, then read the setup; combo moves at the end are for appreciation, without diagrams.',
   narrative:
     'Each structure = a beat flow + a fill-in-the-blank outline + film/novel examples. Not a literature class — blueprint skeletons.',
   music:
@@ -127,7 +140,7 @@ export const MODULE_DESC_EN: Record<ModuleId, string> = {
   creator:
     'Short-video creator personas and content formulas in 9:16. Each entry carries a copy-ready script formula: hook placement, cut timing, caption style.',
   type:
-    'Each typography school = a specimen + copy-ready English prompt + negative prompt + keywords. Align poster, cover and web layouts here first.',
+    'Static typography sets the order of a frame; motion brings it alive. Typography schools up top, 27 parameterized motion assets below — pick by job.',
 }
 
 export const COMPOSE_LABEL_EN: Record<ModuleId, string> = {
@@ -136,7 +149,7 @@ export const COMPOSE_LABEL_EN: Record<ModuleId, string> = {
   narrative: 'Story',
   music: 'Music',
   creator: 'Persona',
-  type: 'Typography',
+  type: 'Type & Motion',
 }
 
 /* ---------- 词条英文短字段（第一期：点评 + 关键词） ---------- */
@@ -372,6 +385,38 @@ export const ENTRY_EN: Record<string, { tagline?: string; keywords?: string[] }>
     tagline: 'The broken frame is the beauty: RGB splits, pixel sorting, data collapse.',
     keywords: ['RGB split', 'pixel sorting', 'data corruption', 'cyber glitch'],
   },
+  'v-noir': {
+    tagline: 'Hard B&W light, venetian-blind shadows, curling fog: 1940s crime-drama lighting is instant suspense.',
+    keywords: ['black & white', 'hard light', 'high contrast', 'noir', 'shadows'],
+  },
+  'v-vaporwave': {
+    tagline: 'Pink-cyan gradient skies, scanline suns, chrome grid floors: cyber-nostalgia for the 80s, sickly sweet retro-future.',
+    keywords: ['vaporwave', 'pastel', 'retro-future', 'grid', 'neon'],
+  },
+  'v-mucha': {
+    tagline: 'Circular halo, floral vine borders, flowing contour lines: Art Nouveau elegance — the eternal poster classic.',
+    keywords: ['Art Nouveau', 'ornate border', 'halo', 'flat', 'elegant'],
+  },
+  'v-fauvism': {
+    tagline: 'Color without reason: saturated pure pigment slapped on wild, accuracy surrendered to emotion.',
+    keywords: ['Fauvism', 'high saturation', 'wild brushwork', 'pure color', 'expression'],
+  },
+  'v-bluegreen': {
+    tagline: 'Azurite and malachite layered on silk: the mineral brilliance of A Thousand Li of Rivers and Mountains.',
+    keywords: ['blue-green', 'shanshui', 'mineral pigment', 'Chinese painting', 'heavy color'],
+  },
+  'v-opart': {
+    tagline: 'Black-and-white waves that move on their own: precise geometry fools the eye — stare too long and it spins.',
+    keywords: ['Op Art', 'optical illusion', 'black & white', 'geometry', 'vertigo'],
+  },
+  'v-surreal': {
+    tagline: 'Floating rocks, doors in the sky, impossible light: dreams painted to photoreal standards.',
+    keywords: ['surreal', 'dream', 'floating', 'paradox', 'mystery'],
+  },
+  'v-steampunk': {
+    tagline: 'Brass gears, riveted airships, gaslight glow: the romantic fantasy of a Victorian industrial revolution.',
+    keywords: ['steampunk', 'brass', 'gears', 'airships', 'Victorian'],
+  },
 }
 
 Object.assign(ENTRY_EN, {
@@ -435,6 +480,150 @@ Object.assign(ENTRY_EN, {
   'c-combo-arc': {
     tagline: 'Follow behind, then arc to the front: one shot completes the “companion → conversationalist” shift.',
     keywords: ['follow', 'arc to front', 'POV shift'],
+  },
+  'c-topdown': {
+    tagline: 'Camera straight overhead: the land becomes a map, a person on the ridge shrinks to a chess piece.',
+    keywords: ['top-down', 'overhead', 'god view', 'map feel'],
+  },
+  'c-fpv': {
+    tagline: 'A drone racing low at full throttle: radial motion blur in your face, first-person adrenaline maxed out.',
+    keywords: ['FPV', 'fly-through', 'speed', 'motion blur'],
+  },
+  'c-telephoto': {
+    tagline: '300mm pulls the far mountains to your nose: ridges pressed into planes, space ironed flat.',
+    keywords: ['telephoto', 'compression', 'layered', 'atmospheric slicing'],
+  },
+  'c-whippan': {
+    tagline: 'The camera snaps sideways: the whole frame stretches into horizontal speed lines, the subject flashes past.',
+    keywords: ['whip pan', 'speed lines', 'kinetic', 'transition feel'],
+  },
+  'c-pov': {
+    tagline: 'The lens lives on your body: backpack straps and an outstretched hand in frame — the audience stands on the summit for you.',
+    keywords: ['POV', 'first-person', 'immersion', 'subjective camera'],
+  },
+  'c-shallowdof': {
+    tagline: 'The f/0.95 trick: focus bites only the subject while everything else melts into creamy bokeh.',
+    keywords: ['shallow DOF', 'bokeh', 'out of focus', 'wide aperture'],
+  },
+  'c-highangle': {
+    tagline: 'The camera looks steeply down: the world grows vast, the person shrinks to a dot on the path.',
+    keywords: ['high angle', 'looking down', 'smallness', 'oppressive'],
+  },
+  'c-wormeye': {
+    tagline: "Camera on the ground looking straight up: the person towers, the sky presses down like a dome.",
+    keywords: ["worm's-eye view", 'looking up', 'ground level', 'exaggeration'],
+  },
+  'c-tilt': {
+    tagline: 'The lens pivots on its vertical axis: from the ground at your feet to the peak — a mountain rises in seconds.',
+    keywords: ['tilt', 'vertical pan', 'reveal', 'ceremony'],
+  },
+  'c-truck': {
+    tagline: 'The camera slides sideways in step with the subject: the mountains stream past like a conveyor belt.',
+    keywords: ['truck shot', 'tracking', 'lateral', 'dolly'],
+  },
+  'c-crane': {
+    tagline: 'A jib arm lifts the lens up and down: from the clouds down to eye level, the world enlarges layer by layer.',
+    keywords: ['crane', 'jib', 'rise and fall', 'aerial'],
+  },
+  'c-zoom': {
+    tagline: 'Zooming in from a fixed spot: space compresses into a tunnel, the eye driven straight into the center.',
+    keywords: ['zoom', 'push in', 'compression', 'tunnel view'],
+  },
+  'c-medium': {
+    tagline: 'Framed at the waist: person and scenery each yield a step — the narrative default.',
+    keywords: ['medium shot', 'waist up', 'narrative', 'baseline'],
+  },
+  'c-ecu': {
+    tagline: 'An eye fills the whole frame: snowy peaks reflected in the iris, emotion magnified to the pore.',
+    keywords: ['extreme close-up', 'eye', 'macro', 'emotion'],
+  },
+  'c-longtake': {
+    tagline: 'One unbroken take, no cuts: time flows uninterrupted, immersion stretched to its longest.',
+    keywords: ['long take', 'one shot', 'continuous', 'immersive'],
+  },
+  'c-silhouette': {
+    tagline: 'Light behind, detail gone: the person is a pure outline — and the emotion is fullest.',
+    keywords: ['silhouette', 'backlit', 'outline', 'poetic'],
+  },
+  'c-full': {
+    tagline: 'Head to toe in frame: the person is complete and the scenery still fits — the backbone of action scenes.',
+    keywords: ['full shot', 'head to toe', 'action', 'baseline'],
+  },
+  'c-eyelevel': {
+    tagline: 'Camera at eye height: no flattery, no pressure — the most honest angle, meeting the character as an equal.',
+    keywords: ['eye level', 'neutral', 'honest', 'flat angle'],
+  },
+  'c-dolly': {
+    tagline: 'The camera glides forward on tracks: space is consumed breath by breath, floating movement built in.',
+    keywords: ['dolly', 'push in', 'tracks', 'floating'],
+  },
+  'c-steadicam': {
+    tagline: 'The stabilizer filters out heartbeat: long intimate tracking shots glide over rough ground, person and lens flowing as one.',
+    keywords: ['steadicam', 'tracking', 'glide', 'flowing'],
+  },
+  'c-roll': {
+    tagline: 'The frame spins a full 360° around its axis: the world tumbles upside down and back — dizziness as narrative.',
+    keywords: ['camera roll', '360 spin', 'upside down', 'dizzying'],
+  },
+  'c-freeze': {
+    tagline: 'The image locks at the decisive instant: time is paused, only the story keeps moving.',
+    keywords: ['freeze frame', 'time stop', 'suspended', 'instant'],
+  },
+  'c-doubleexpo': {
+    tagline: 'Two images share one frame: memory and reality overlaid in a single silhouette.',
+    keywords: ['double exposure', 'superimposition', 'overlay', 'memory'],
+  },
+  'c-ots': {
+    tagline: 'Looking past one shoulder at the other: the confrontation and intimacy of dialogue live in this shoulder line.',
+    keywords: ['over-the-shoulder', 'dialogue', 'confrontation', 'perspective'],
+  },
+  'c-leading': {
+    tagline: 'Roads, bridges and rails all become lines: the eye is escorted straight to the subject’s feet.',
+    keywords: ['leading lines', 'converging', 'perspective', 'visual path'],
+  },
+  'c-deepfocus': {
+    tagline: 'Every plane stays sharp: the foreground hand and the distant peaks equally clear — blocking made visible.',
+    keywords: ['deep focus', 'deep depth of field', 'staging', 'layers'],
+  },
+  'c-twoshot': {
+    tagline: 'Two people in one frame: talking, facing off, or walking together — the relationship speaks from the shared frame.',
+    keywords: ['two shot', 'shared frame', 'dialogue', 'relationship'],
+  },
+  'c-insert': {
+    tagline: 'Cut from the master into a detail: a bootlace, a dial, a letter — the insert presses emphasis for the story.',
+    keywords: ['insert shot', 'cutaway', 'detail close-up', 'emphasis'],
+  },
+  'c-voyeur': {
+    tagline: 'Watching from behind branches or a window crack: the subject never knows, and the viewer is made the peeper.',
+    keywords: ['voyeur shot', 'hidden camera', 'obscured foreground', 'tension'],
+  },
+  'c-windshield': {
+    tagline: 'The road seen through a windshield: the dashboard pinned to the bottom edge, the world unfolding inside the glass.',
+    keywords: ['windshield view', 'dashboard frame', 'frame within frame', 'road movie'],
+  },
+  'c-drop': {
+    tagline: 'Plunging straight down from high altitude toward the subject: the ground rushes up and the viewer’s stomach drops.',
+    keywords: ['vertical dive', 'top-down plunge', 'drone', 'zero gravity'],
+  },
+  'c-cloudpierce': {
+    tagline: 'The camera dives into the clouds and bursts out: in the moment they part, the valley is seen for the first time.',
+    keywords: ['cloud pierce', 'reveal', 'aerial', 'breakthrough'],
+  },
+  'c-split': {
+    tagline: 'One frame sliced into panels, each running its own scene: three storylines racing in the same second.',
+    keywords: ['split screen', 'juxtaposition', 'simultaneity', 'multi-thread'],
+  },
+  'c-mirror': {
+    tagline: 'The waterline photocopies the world: the traveler walks above, the reflection below — hard to tell which side is real.',
+    keywords: ['reflection', 'symmetry', 'waterline', 'two worlds'],
+  },
+  'c-daynight': {
+    tagline: 'In a single shot the sun sets and stars rise: time smuggled into one continuous frame.',
+    keywords: ['day to night', 'time-lapse feel', 'passage of time', 'one take'],
+  },
+  'c-softfocus': {
+    tagline: 'Deliberately not sharp: the silhouette wrapped in a halo of light, like looking at the past through memory.',
+    keywords: ['soft focus', 'halation', 'diffusion', 'nostalgia'],
   },
   /* ===== 叙事结构 ===== */
   'n-hero': { tagline: 'Campbell’s mythic skeleton: an ordinary soul called, tested, and returning with the treasure.' },

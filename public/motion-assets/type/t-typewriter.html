@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>t-typewriter 打字机 · 案卷誊录</title>
+<style>
+  html, body { margin:0; padding:0; background:#14100a; overflow:hidden; }
+  #stage { position:relative; width:1920px; height:1080px; overflow:hidden; background:#14100a; }
+  /* 纸底：旧案卷米色 */
+  #paper { position:absolute; left:150px; top:0; width:1620px; height:1080px; background:#c2ab7e; }
+  /* 大尺度渍纹（模糊 specimen 乘算层，给纸面包浆） */
+  #mottle { position:absolute; left:150px; top:0; width:1620px; height:1080px;
+            background-image:url('/assets/t-typewriter-mottle.jpg');
+            background-size:1620px 1080px;
+            mix-blend-mode:multiply; opacity:0; }
+  .actor { position:absolute; background-image:url('/assets/t-typewriter.png'); background-size:1620px 1080px; }
+  /* 打字光标 */
+  #cursor { position:absolute; width:14px; height:30px; background:#241d12; display:none; }
+  /* 手绘圈（钢笔圈注） */
+  #ring { position:absolute; left:160px; top:640px; width:190px; height:200px; opacity:0; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="paper"></div>
+  <!-- 页眉：案卷号 / 红标题 / 页码 -->
+  <div class="actor" id="casefile" style="left:224px;top:44px;width:369px;height:86px;background-position:-74px -44px;"></div>
+  <div class="actor" id="redtitle" style="left:735px;top:74px;width:453px;height:42px;background-position:-585px -74px;"></div>
+  <div class="actor" id="page17"   style="left:1494px;top:47px;width:153px;height:39px;background-position:-1344px -47px;"></div>
+  <!-- 咖啡杯 ring -->
+  <div class="actor" id="coffee" style="left:1358px;top:116px;width:359px;height:406px;background-position:-1208px -116px;"></div>
+  <!-- 正文十行（七黑三红） -->
+  <div class="actor line" id="L1" style="left:625px;top:158px;width:700px;height:36px;background-position:-475px -158px;"></div>
+  <div class="actor line" id="L2" style="left:625px;top:186px;width:700px;height:36px;background-position:-475px -186px;"></div>
+  <div class="actor line" id="L3" style="left:625px;top:212px;width:700px;height:36px;background-position:-475px -212px;"></div>
+  <div class="actor line" id="L4" style="left:625px;top:239px;width:700px;height:36px;background-position:-475px -239px;"></div>
+  <div class="actor line" id="L5" style="left:625px;top:292px;width:700px;height:36px;background-position:-475px -292px;"></div>
+  <div class="actor line" id="L6" style="left:625px;top:320px;width:700px;height:36px;background-position:-475px -320px;"></div>
+  <div class="actor line" id="L7" style="left:625px;top:347px;width:700px;height:36px;background-position:-475px -347px;"></div>
+  <div class="actor line" id="L8" style="left:625px;top:399px;width:280px;height:36px;background-position:-475px -399px;"></div>
+  <div class="actor line" id="L9" style="left:625px;top:426px;width:290px;height:36px;background-position:-475px -426px;"></div>
+  <div class="actor line" id="L10" style="left:625px;top:453px;width:535px;height:36px;background-position:-475px -453px;"></div>
+  <!-- 左缘手批 -->
+  <div class="actor" id="notes" style="left:203px;top:232px;width:174px;height:427px;background-position:-53px -232px;"></div>
+  <!-- 底部打字景纹（三条） -->
+  <div class="actor band" id="B1" style="left:598px;top:649px;width:1138px;height:116px;background-position:-448px -649px;"></div>
+  <div class="actor band" id="B2" style="left:598px;top:765px;width:1138px;height:116px;background-position:-448px -765px;"></div>
+  <div class="actor band" id="B3" style="left:598px;top:881px;width:1138px;height:116px;background-position:-448px -881px;"></div>
+  <!-- 人影（黏贴的照片） -->
+  <div class="actor" id="figure" style="left:435px;top:411px;width:179px;height:448px;background-position:-285px -411px;"></div>
+  <!-- 圈注 + 钢笔圈 -->
+  <div class="actor" id="circled" style="left:171px;top:659px;width:169px;height:184px;background-position:-21px -659px;"></div>
+  <svg id="ring" viewBox="0 0 190 200">
+    <ellipse cx="95" cy="100" rx="82" ry="88" fill="none" stroke="#7a3b28" stroke-width="5" stroke-linecap="round"
+             pathLength="1" style="stroke-dasharray:1; stroke-dashoffset:1;" transform="rotate(-8 95 100)"/>
+  </svg>
+  <!-- 页底 NOTE TO FILE -->
+  <div class="actor line" id="N1" style="left:714px;top:958px;width:633px;height:38px;background-position:-564px -958px;"></div>
+  <div class="actor line" id="N2" style="left:904px;top:983px;width:437px;height:38px;background-position:-754px -983px;"></div>
+  <div class="actor line" id="N3" style="left:904px;top:1010px;width:437px;height:38px;background-position:-754px -1010px;"></div>
+  <div id="mottle"></div>
+  <div id="cursor"></div>
+</div>
+<script>
+const DUR = 8;
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const eoC = x => 1 - Math.pow(1 - x, 3);
+const $ = id => document.getElementById(id);
+
+// 打字行时刻表：[id, t0, 光标x, 光标y]
+const LINES = [
+  ['L1', 1.10, 1311, 162], ['L2', 1.52, 1311, 190], ['L3', 1.94, 1311, 216],
+  ['L4', 2.36, 1215, 243], ['L5', 2.86, 1311, 296], ['L6', 3.28, 1311, 324],
+  ['L7', 3.70, 1311, 351], ['L8', 4.20, 975, 403], ['L9', 4.62, 975, 430],
+  ['L10', 5.04, 975, 457],
+];
+const BANDS = [['B1', 4.30], ['B2', 4.58], ['B3', 4.86]];
+const TYPE_DUR = 0.32;
+
+// 打字：左→右 wipe；打完后光标跳走
+function typeLine(id, t0, t) {
+  const el = $(id);
+  const p = clamp01((t - t0) / TYPE_DUR);
+  if (p <= 0) { el.style.opacity = '0'; return; }
+  const e = eoC(p);
+  el.style.opacity = '1';
+  el.style.clipPath = `inset(0 ${((1 - e) * 100).toFixed(1)}% 0 0)`;
+  // 击打微颤（打字机跳字）
+  el.style.transform = p < 1 ? `translateY(${(Math.sin(p * Math.PI) * -1.6).toFixed(2)}px)` : 'none';
+}
+
+window.film = {
+  duration: DUR,
+  frame(t) {
+    // ---- 纸面包浆渐显 ----
+    $('mottle').style.opacity = (0.50 * eoC(clamp01((t - 0.1) / 1.2))).toFixed(3);
+
+    // ---- 页眉三连 ----
+    const head = [['casefile', 0.30], ['redtitle', 0.52], ['page17', 0.68]];
+    head.forEach(([id, t0]) => {
+      const e = eoC(clamp01((t - t0) / 0.35));
+      const el = $(id);
+      el.style.opacity = e.toFixed(3);
+      el.style.transform = e > 0 && e < 1 ? `translateY(${((1 - e) * -3).toFixed(1)}px)` : 'none';
+    });
+
+    // ---- 咖啡渍洇开 ----
+    const e2 = eoC(clamp01((t - 0.85) / 0.9));
+    const cf = $('coffee');
+    cf.style.opacity = e2.toFixed(3);
+    cf.style.transform = `scale(${(1.10 - 0.10 * e2).toFixed(3)}) rotate(${((1 - e2) * -6).toFixed(1)}deg)`;
+    cf.style.transformOrigin = '50% 50%';
+
+    // ---- 正文打字 ----
+    LINES.forEach(([id, t0]) => typeLine(id, t0, t));
+    BANDS.forEach(([id, t0]) => {
+      const el = $(id);
+      const p = clamp01((t - t0) / 0.5);
+      el.style.opacity = p > 0 ? '1' : '0';
+      if (p > 0) el.style.clipPath = `inset(0 ${((1 - eoC(p)) * 100).toFixed(1)}% 0 0)`;
+    });
+
+    // ---- 左缘手批：斜向 wipe（笔触感）----
+    const e5 = eoC(clamp01((t - 3.85) / 1.0));
+    const nt = $('notes');
+    nt.style.opacity = e5 > 0 ? '1' : '0';
+    if (e5 > 0) nt.style.clipPath = `inset(0 ${((1 - e5) * 100).toFixed(1)}% 0 0)`;
+
+    // ---- 人影照片落下 ----
+    const e6 = eoC(clamp01((t - 5.30) / 0.5));
+    const fg = $('figure');
+    fg.style.opacity = e6 > 0 ? '1' : '0';
+    fg.style.transform = e6 > 0
+      ? `translateY(${((1 - e6) * -30).toFixed(1)}px) rotate(${((1 - e6) * -3.5).toFixed(2)}deg)` : 'none';
+    fg.style.filter = e6 > 0 && e6 < 1 ? 'drop-shadow(3px 6px 6px rgba(30,20,8,0.5))' : 'none';
+
+    // ---- 圈注先显字，钢笔圈后画 ----
+    const e7 = eoC(clamp01((t - 5.90) / 0.45));
+    const cn = $('circled');
+    cn.style.opacity = e7 > 0 ? '1' : '0';
+    if (e7 > 0) cn.style.clipPath = `inset(0 ${((1 - e7) * 100).toFixed(1)}% 0 0)`;
+    const e8 = eoC(clamp01((t - 6.35) / 0.6));
+    const ring = $('ring');
+    ring.style.opacity = e8 > 0 ? '1' : '0';
+    ring.querySelector('ellipse').style.strokeDashoffset = (1 - e8).toFixed(3);
+
+    // ---- NOTE TO FILE ----
+    typeLine('N1', 6.75, t);
+    typeLine('N2', 7.07, t);
+    typeLine('N3', 7.39, t);
+
+    // ---- 光标：跟行跳走，结尾留守闪烁 ----
+    const cur = $('cursor');
+    let pos = null, show = false;
+    for (const [id, t0, cx, cy] of LINES) {
+      if (t >= t0 && t <= t0 + TYPE_DUR + 0.06) { pos = [cx, cy]; show = true; break; }
+    }
+    if (!show && t >= 6.75 && t <= 7.39 + TYPE_DUR + 0.06) { pos = [1343, 1031]; show = true; }
+    if (!show && t > 7.39 + TYPE_DUR) { pos = [1343, 1031]; show = Math.floor(t / 0.45) % 2 === 0; }
+    if (show && pos) {
+      cur.style.display = 'block';
+      cur.style.left = pos[0] + 'px'; cur.style.top = pos[1] + 'px';
+      cur.style.opacity = (Math.floor(t / 0.12) % 2 === 0 || t < 7.5) ? '1' : '0.25';
+    } else cur.style.display = 'none';
+  }
+};
+</script>
+</body>
+</html>

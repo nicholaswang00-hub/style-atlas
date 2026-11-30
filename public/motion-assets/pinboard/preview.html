@@ -1,0 +1,106 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>pinboard · 要点钉板 · 预览</title>
+<style>
+  body{margin:0;background:#0d0d0d;color:#eee;font-family:"Microsoft YaHei",Arial,sans-serif;display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px;}
+  #stage{width:1280px;height:720px;position:relative;background:#000;overflow:hidden;box-shadow:0 4px 30px #000;}
+  #inner{width:1920px;height:1080px;transform:scale(0.6666667);transform-origin:top left;position:relative;}
+  #bar{display:flex;align-items:center;gap:12px;width:1280px;}
+  button{padding:8px 22px;font-size:15px;cursor:pointer;}
+  #prog{flex:1;height:6px;background:#333;position:relative;cursor:pointer;}
+  #fill{position:absolute;left:0;top:0;bottom:0;background:#e33b1e;width:0;}
+  #time{font-variant-numeric:tabular-nums;color:#999;}
+  #hint{color:#777;font-size:13px;}
+</style></head>
+<body>
+<div id="stage"><div id="inner"></div></div>
+<div id="bar">
+  <button id="btn">▶ 播放</button>
+  <div id="prog"><div id="fill"></div></div>
+  <span id="time"></span>
+</div>
+<div id="hint">pinboard · 要点钉板 · asset.html 的 1280×720 预览 · 点击进度条可跳转</div>
+<script type="module">
+/* 原语库（与 shared.js 一致） */
+/* 动效原语库 v1 —— 全库共享，只允许这三个缓动，保证手感统一 */
+function clamp01(x){ return Math.max(0, Math.min(1, x)); }
+function easeOutCubic(x){ x = clamp01(x); return 1 - Math.pow(1 - x, 3); }
+function easeInOutCubic(x){ x = clamp01(x); return x < .5 ? 4*x*x*x : 1 - Math.pow(-2*x + 2, 3) / 2; }
+function linear(x){ return clamp01(x); }
+
+/* ---------- 资产逻辑（由 asset.html 转换，document.body → STAGE） ---------- */
+const STAGE=document.getElementById('inner');
+
+/* ================= CONFIG ================= */
+const CONFIG = {
+  points : [
+    '动效元元素：带参数的动效零件',
+    'CONFIG 改十行 = 换肤换节奏',
+    '动效模式 × 视觉词条 = 具体元素',
+    '使用中的微调回流沉淀',
+  ],
+  title  : '今天的四个要点',
+  bg     : '#141414',
+  card   : '#1e1e1e',
+  text   : '#f2f2f2',
+  accent : '#e33b1e',
+  delay  : 0.4,
+  stagger: 0.55,
+  dur    : 6.5,
+};
+/* ================================= */
+const W=560,H=240,GAP=60,X0=170,Y0=300,DUR=CONFIG.dur;
+
+/* DOM 构建 */
+STAGE.insertAdjacentHTML('beforeend',
+  '<div id="title" style="position:absolute;left:170px;top:150px;font-size:44px;font-weight:700;"></div>'+
+  '<div id="board"></div>');
+document.getElementById('title').textContent=CONFIG.title;
+const board=document.getElementById('board');
+CONFIG.points.forEach((pt,i)=>{
+  const col=i%2,row=(i-col)/2;
+  const x=X0+col*(W+GAP), y=Y0+row*(H+GAP);
+  const rot=(i%2===0?-1.5:1.5);
+  board.insertAdjacentHTML('beforeend',
+    '<div class="card" data-rot="'+rot+'" style="position:absolute;left:'+x+'px;top:'+y+'px;width:'+W+'px;height:'+H+'px;'+
+    'background:'+CONFIG.card+';border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.5);padding:34px 38px;">'+
+    '<div style="position:absolute;left:50%;top:-13px;margin-left:-13px;width:26px;height:26px;border-radius:50%;background:'+CONFIG.accent+';box-shadow:0 3px 8px rgba(0,0,0,.6);"></div>'+
+    '<div style="font-size:15px;letter-spacing:3px;color:'+CONFIG.accent+';font-weight:700;">POINT '+String(i+1).padStart(2,'0')+'</div>'+
+    '<div class="pt" style="font-size:30px;line-height:1.5;margin-top:14px;color:'+CONFIG.text+';"></div></div>');
+});
+
+window.film = {
+  duration: DUR,
+  frame(t){
+    STAGE.style.cssText='margin:0;width:1920px;height:1080px;background:'+CONFIG.bg+';'+
+      'font-family:"Helvetica Neue",Helvetica,Arial,"PingFang SC","Microsoft YaHei",sans-serif;'+
+      'color:'+CONFIG.text+';overflow:hidden;position:relative;';
+    document.getElementById('title').style.opacity=easeOutCubic(t/0.6);
+    const cards=board.querySelectorAll('.card');
+    cards.forEach((c,i)=>{
+      const ti=CONFIG.delay+i*CONFIG.stagger, e=easeOutCubic((t-ti)/0.55);
+      const rot=Number(c.dataset.rot);
+      c.style.opacity=e;
+      c.style.transform='translateY('+((1-e)*-50)+'px) rotate('+(rot*e)+'deg) scale('+(0.92+0.08*e)+')';
+      c.querySelector('.pt').textContent=CONFIG.points[i];
+    });
+  }
+};
+
+
+/* ---------- 预览播放器 ---------- */
+const PDUR=window.film.duration;
+let playing=false,t0=0,elapsed=0;
+const btn=document.getElementById('btn'),fill=document.getElementById('fill'),timeEl=document.getElementById('time');
+function draw(t){window.film.frame(t);fill.style.width=(t/PDUR*100)+'%';timeEl.textContent=t.toFixed(1)+' / '+PDUR.toFixed(1)+'s';}
+function tick(){if(!playing)return;const t=(performance.now()-t0)/1000+elapsed;
+  if(t>=PDUR){playing=false;btn.textContent='↺ 重播';draw(PDUR);return;}
+  draw(t);requestAnimationFrame(tick);}
+function start(){if(playing)return;if(elapsed>=PDUR)elapsed=0;playing=true;t0=performance.now();btn.textContent='⏸ 暂停';tick();}
+btn.onclick=()=>{if(playing){playing=false;elapsed=(performance.now()-t0)/1000+elapsed;btn.textContent='▶ 继续';return;}start();};
+document.getElementById('prog').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();
+  elapsed=clamp01((e.clientX-r.left)/r.width)*PDUR;if(!playing)draw(elapsed);else t0=performance.now();};
+draw(0);
+if(new URLSearchParams(location.search).has('rec'))start();
+
+</script>
+</body></html>

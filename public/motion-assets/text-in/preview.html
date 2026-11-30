@@ -1,0 +1,99 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>text-in · 文字进场 · 预览</title>
+<style>
+  body{margin:0;background:#0d0d0d;color:#eee;font-family:"Microsoft YaHei",Arial,sans-serif;display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px;}
+  #stage{width:1280px;height:720px;position:relative;background:#000;overflow:hidden;box-shadow:0 4px 30px #000;}
+  #inner{width:1920px;height:1080px;transform:scale(0.6666667);transform-origin:top left;position:relative;}
+  #bar{display:flex;align-items:center;gap:12px;width:1280px;}
+  button{padding:8px 22px;font-size:15px;cursor:pointer;}
+  #prog{flex:1;height:6px;background:#333;position:relative;cursor:pointer;}
+  #fill{position:absolute;left:0;top:0;bottom:0;background:#e33b1e;width:0;}
+  #time{font-variant-numeric:tabular-nums;color:#999;}
+  #hint{color:#777;font-size:13px;}
+</style></head>
+<body>
+<div id="stage"><div id="inner"></div></div>
+<div id="bar">
+  <button id="btn">▶ 播放</button>
+  <div id="prog"><div id="fill"></div></div>
+  <span id="time"></span>
+</div>
+<div id="hint">text-in · 文字进场 · asset.html 的 1280×720 预览 · 点击进度条可跳转</div>
+<script type="module">
+/* 原语库（与 shared.js 一致） */
+/* 动效原语库 v1 —— 全库共享，只允许这三个缓动，保证手感统一 */
+function clamp01(x){ return Math.max(0, Math.min(1, x)); }
+function easeOutCubic(x){ x = clamp01(x); return 1 - Math.pow(1 - x, 3); }
+function easeInOutCubic(x){ x = clamp01(x); return x < .5 ? 4*x*x*x : 1 - Math.pow(-2*x + 2, 3) / 2; }
+function linear(x){ return clamp01(x); }
+
+/* ---------- 资产逻辑（由 asset.html 转换，document.body → STAGE） ---------- */
+const STAGE=document.getElementById('inner');
+
+/* ================= CONFIG ================= */
+const CONFIG = {
+  title   : '源头活水，动态生长',
+  subtitle: '风格图谱 · 动效资产库 batch 2',
+  bg      : '#141414',
+  text    : '#f2f2f2',
+  accent  : '#e33b1e',
+  charDelay: 0.06,   // 逐字间隔
+  titleDelay: 0.4,
+  subDelay: null,    // null = 自动（标题播完后 0.3s）
+  dur     : 5.5,
+};
+/* ================================= */
+const DUR=CONFIG.dur;
+
+/* DOM 构建：标题拆成单字 span */
+STAGE.insertAdjacentHTML('beforeend',
+  '<div id="h" style="position:absolute;left:160px;top:430px;font-size:120px;font-weight:800;letter-spacing:4px;white-space:nowrap;"></div>'+
+  '<div id="rule" style="position:absolute;left:164px;top:610px;width:640px;height:4px;background:'+CONFIG.accent+';transform-origin:left center;"></div>'+
+  '<div id="sub" style="position:absolute;left:164px;top:660px;font-size:36px;color:#9a9a9a;letter-spacing:2px;"></div>');
+const h=document.getElementById('h');
+[...CONFIG.title].forEach(ch=>{
+  const s=document.createElement('span');
+  s.textContent=ch; s.style.display='inline-block'; s.style.whiteSpace='pre';
+  h.appendChild(s);
+});
+document.getElementById('sub').textContent=CONFIG.subtitle;
+const subDelay=CONFIG.subDelay ?? (CONFIG.titleDelay + CONFIG.title.length*CONFIG.charDelay + 0.3);
+
+window.film = {
+  duration: DUR,
+  frame(t){
+    STAGE.style.cssText='margin:0;width:1920px;height:1080px;background:'+CONFIG.bg+';'+
+      'font-family:"Helvetica Neue",Helvetica,Arial,"PingFang SC","Microsoft YaHei",sans-serif;'+
+      'color:'+CONFIG.text+';overflow:hidden;position:relative;';
+    const spans=h.children;
+    for(let i=0;i<spans.length;i++){
+      const e=easeOutCubic((t-CONFIG.titleDelay-i*CONFIG.charDelay)/0.5);
+      spans[i].style.opacity=e;
+      spans[i].style.transform='translateY('+((1-e)*46)+'px)';
+    }
+    const er=easeOutCubic((t-CONFIG.titleDelay-0.2)/0.8);
+    document.getElementById('rule').style.transform='scaleX('+er+')';
+    const es=easeOutCubic((t-subDelay)/0.7);
+    const sub=document.getElementById('sub');
+    sub.style.opacity=es; sub.style.transform='translateY('+((1-es)*20)+'px)';
+  }
+};
+
+
+/* ---------- 预览播放器 ---------- */
+const PDUR=window.film.duration;
+let playing=false,t0=0,elapsed=0;
+const btn=document.getElementById('btn'),fill=document.getElementById('fill'),timeEl=document.getElementById('time');
+function draw(t){window.film.frame(t);fill.style.width=(t/PDUR*100)+'%';timeEl.textContent=t.toFixed(1)+' / '+PDUR.toFixed(1)+'s';}
+function tick(){if(!playing)return;const t=(performance.now()-t0)/1000+elapsed;
+  if(t>=PDUR){playing=false;btn.textContent='↺ 重播';draw(PDUR);return;}
+  draw(t);requestAnimationFrame(tick);}
+function start(){if(playing)return;if(elapsed>=PDUR)elapsed=0;playing=true;t0=performance.now();btn.textContent='⏸ 暂停';tick();}
+btn.onclick=()=>{if(playing){playing=false;elapsed=(performance.now()-t0)/1000+elapsed;btn.textContent='▶ 继续';return;}start();};
+document.getElementById('prog').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();
+  elapsed=clamp01((e.clientX-r.left)/r.width)*PDUR;if(!playing)draw(elapsed);else t0=performance.now();};
+draw(0);
+if(new URLSearchParams(location.search).has('rec'))start();
+
+</script>
+</body></html>

@@ -13,10 +13,56 @@ export type DiagramKind =
   | 'timelapse'
   | 'symmetry'
   | 'frame'
+  | 'topdown'
+  | 'fpv'
+  | 'telephoto'
+  | 'whippan'
+  | 'pov'
+  | 'shallowdof'
+  | 'highangle'
+  | 'wormeye'
+  | 'tilt'
+  | 'truck'
+  | 'crane'
+  | 'zoom'
+  | 'medium'
+  | 'ecu'
+  | 'longtake'
+  | 'silhouette'
+  | 'full'
+  | 'eyelevel'
+  | 'dolly'
+  | 'steadicam'
+  | 'roll'
+  | 'freeze'
+  | 'doubleexpo'
+  | 'ots'
+  | 'leading'
+  | 'deepfocus'
+  | 'twoshot'
+  | 'insert'
+  | 'voyeur'
+  | 'windshield'
+  | 'drop'
+  | 'cloudpierce'
+  | 'split'
+  | 'mirror'
+  | 'daynight'
+  | 'softfocus'
 
 export interface WorkExample {
   title: string
   note: string
+}
+
+
+/** 动效：配套动效资产（对应 motion-lib 资产库） */
+export interface MotionSpec {
+  /** 资产 id（assets/motion/<asset>.mp4） */
+  asset: string
+  /** 用途标签 */
+  uses: string[]
+  note?: string
 }
 
 export interface Entry {
@@ -55,6 +101,8 @@ export interface Entry {
   works?: WorkExample[]
   /** 博主：脚本公式 */
   script?: string
+  /** 配套动效资产（仅后台配对数据，词条卡不展示） */
+  motion?: MotionSpec[]
   /** 相近词条 id */
   related: string[]
 }
@@ -82,7 +130,7 @@ export const MODULES: ModuleInfo[] = [
     index: '02',
     title: '镜头语言',
     titleEn: 'Camera Language',
-    desc: '每种机位/运镜 = 示范短片 + 机位-主体示意动画 + prompt 写法 + 适用情绪。先看片感受运动，再看图理解机位；末尾「组合运镜」为复杂画面欣赏，不配图解。',
+    desc: '每种机位/运镜 = 示范短片或示例图 + prompt 写法 + 适用情绪，经典词条另配机位-主体示意动画。先看片感受运动，再看图理解机位；末尾「组合运镜」为复杂画面欣赏，不配图解。',
     composeLabel: '镜头',
   },
   {
@@ -112,16 +160,16 @@ export const MODULES: ModuleInfo[] = [
   {
     id: 'type',
     index: '06',
-    title: '字体与排版',
-    titleEn: 'Typography & Layout',
-    desc: '每种排版流派 = 样张 + 可直接复制的英文提示词 + 负面提示词 + 中文关键词。海报、封面、网页排版先在这里对齐。',
+    title: '排版与动效',
+    titleEn: 'Typography & Motion',
+    desc: '静态排版定画面秩序，动效让信息活起来。上半部分是排版流派样张（海报、封面、网页排版先在这里对齐）；下半部分是 27 个参数化动效元元素，按用途分组，每个都是「改 CONFIG 即换皮」的纯代码资产，可直接进 OpenFilm 时间轴。',
     composeLabel: '排版',
   },
 ]
 
 export const FAMILY_ORDER: Record<ModuleId, string[]> = {
   visual: ['手绘动画', '绘画质感', '经典设计', '摄影与电影', '数字与科幻', '经典配色'],
-  camera: ['景别', '角度', '运镜', '时间与特效', '构图', '组合运镜'],
+  camera: ['景别', '角度', '运镜', '时间与特效', '构图', '景深与焦点', '组合运镜'],
   narrative: ['经典骨架', '时间结构', '伏笔与悬念', '视角与声音'],
   music: ['古典与舞曲', '爵士家族', '电子', '民族与世界', '氛围'],
   creator: ['人设口播', '形式套路'],

@@ -1,0 +1,55 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><script src="../shared.js"></script></head>
+<body>
+<script type="module">
+/* ================= CONFIG：改数据只改这里 ================= */
+const CONFIG = {
+  lines: ['工作流只解决前 40%。', '剩下的 60%，靠审美和专业认知。'],
+  attribution: '—— 视觉参考图鉴 · 动效资产',
+  bg     : '#141414',
+  text   : '#f2f2f2',
+  accent : '#e33b1e',   // 引号与落款点缀
+  fontSize: 64,
+  delay  : 0.3,
+  lineGap: 0.55,        // 两行错开秒数
+};
+/* ========================================================== */
+/* DOM 构建 */
+const linesBox = document.getElementById('lines');
+CONFIG.lines.forEach(line => {
+  const d = document.createElement('div');
+  d.style.cssText = 'font-size:' + CONFIG.fontSize + 'px;line-height:1.5;font-weight:500;margin-top:-24px;';
+  d.textContent = line;
+  linesBox.appendChild(d);
+});
+document.getElementById('attr').textContent = CONFIG.attribution;
+
+window.film = {
+  duration: 5,
+  frame(t){
+    document.body.style.cssText =
+      'margin:0;width:1920px;height:1080px;background:'+CONFIG.bg+';'+
+      'font-family:"Helvetica Neue",Helvetica,Arial,"PingFang SC","Microsoft YaHei",sans-serif;'+
+      'color:'+CONFIG.text+';overflow:hidden;position:relative;';
+    const e0 = easeOutCubic((t - CONFIG.delay) / 0.9);
+    document.getElementById('mark').style.opacity = e0;
+    document.getElementById('mark').style.color = CONFIG.accent;
+    const ls = linesBox.children;
+    for (let i = 0; i < ls.length; i++) {
+      const e = easeOutCubic((t - CONFIG.delay - 0.6 - i * CONFIG.lineGap) / 0.9);
+      ls[i].style.opacity = e;
+      ls[i].style.transform = 'translateY(' + ((1 - e) * 30) + 'px)';
+    }
+    document.getElementById('attr').style.opacity = easeOutCubic((t - CONFIG.delay - 0.6 - CONFIG.lines.length * CONFIG.lineGap) / 0.9);
+    const card = document.getElementById('card');
+    card.style.transform = 'scale(' + (0.97 + 0.03 * easeInOutCubic(t / 5)) + ')';
+  }
+};
+</script>
+<div id="card" style="position:absolute;left:360px;top:330px;width:1200px;">
+  <div id="mark" style="font-size:150px;line-height:1;font-weight:700;">&ldquo;</div>
+  <div id="lines"></div>
+  <div id="attr" style="margin-top:48px;font-size:28px;color:#8a8a8a;letter-spacing:3px;"></div>
+</div>
+
+</body></html>

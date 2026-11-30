@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>c-telephoto 长焦压缩 · 镜头呼吸</title>
+<style>
+  html, body { margin:0; padding:0; background:#0a0a0a; overflow:hidden; }
+  #stage { position:relative; width:1920px; height:1080px; overflow:hidden; background:#0a0a0a; }
+  #zoom { position:absolute; inset:0; will-change:transform, filter; }
+  #img { position:absolute; left:150px; top:0; width:1620px; height:1080px; }
+  .haze { position:absolute; left:150px; top:0; width:1620px; height:1080px; pointer-events:none;
+          background:linear-gradient(100deg, transparent 30%, rgba(255,244,224,.14) 50%, transparent 70%);
+          will-change:transform; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="zoom">
+    <img id="img" src="/assets/c-telephoto.png" alt="">
+    <div class="haze" id="haze1"></div>
+    <div class="haze" id="haze2"></div>
+  </div>
+</div>
+<script>
+const DUR = 6;
+const TAU = Math.PI * 2;
+const zoom = document.getElementById('zoom');
+const haze1 = document.getElementById('haze1');
+const haze2 = document.getElementById('haze2');
+// 长焦瞄准：山坡上的旅人
+const OX = 1480, OY = 780;
+
+window.film = {
+  duration: DUR,
+  frame(t) {
+    const p = (t % DUR) / DUR;
+    // 镜头呼吸：拧变焦环 1.00→1.05→1.00
+    const c = 1 - Math.cos(TAU * p);
+    const s = 1.19 + 0.025 * c;               // 满幅覆盖基准 1.19
+    // 对焦搜寻：极轻的呼吸式失焦
+    const blur = 1.1 * (1 - Math.cos(TAU * 2 * p)) / 2;
+    zoom.style.transformOrigin = OX + 'px ' + OY + 'px';
+    zoom.style.transform = `scale(${s})`;
+    zoom.style.filter = blur < 0.05 ? 'none' : `blur(${blur.toFixed(2)}px)`;
+    // 山间的空气流动（两组薄雾反向漂移，整数周期）
+    haze1.style.transform = `translateX(${120 * Math.sin(TAU * p)}px)`;
+    haze2.style.transform = `translateX(${-90 * Math.sin(TAU * p)}px) scaleX(-1)`;
+  },
+};
+</script>
+</body>
+</html>

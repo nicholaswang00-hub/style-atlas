@@ -1,0 +1,82 @@
+<!doctype html>
+<html><head><meta charset="utf-8"></head>
+<body>
+<script type="module">
+/* 新中式竖排 · 专属动效分镜（第二版：全部取用示范图自身元件）
+   动法性格：墨渐——山水先洇开纸上，引首章盖定，诗列自右向左一列列写出，
+            落款渐现，名章盖定；最右下角落「江湖独客」闲章收束
+   元件：示范图自身的 桂樓印 / 落款 / 十四根诗列 / 山水 / 江湖獨客印 */
+const SRC = '/assets/t-cnvertical.png';
+const PAPER = '#efe9db', INK = '#2b2b2b', RED = '#a03020';
+const DUR = 5.4;
+
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const eoc = x => 1 - Math.pow(1 - clamp01(x), 3);   /* 墨韵缓出 */
+
+document.body.insertAdjacentHTML('beforeend', '<div id="frame"></div>');
+
+function crop(id, box, extra) {
+  const [x, y, w, h] = box;
+  const px = w >= 100 ? 0 : x / (100 - w) * 100;   /* 满宽时定位角为 0，避免除零 NaN */
+  const py = h >= 100 ? 0 : y / (100 - h) * 100;
+  document.body.insertAdjacentHTML('beforeend',
+    '<div id="' + id + '" style="position:absolute;left:' + x + '%;top:' + y + '%;width:' + w + '%;height:' + h + '%;' +
+    'background-image:url(&quot;' + SRC + '&quot;);background-size:' + (100 / w * 100) + '% ' + (100 / h * 100) + '%;' +
+    'background-position:' + px + '% ' + py + '%;"' +
+    (extra || '') + '></div>');
+}
+
+/* 墨渐显：透明度 + 微缩放大 settle，用于山水与落款 */
+function ink(id, box, delay, dur) {
+  crop(id, box, 'data-d="' + delay + '" data-u="' + dur + '" data-ink="1"');
+}
+/* 盖章：过冲急落 + 微旋，用于三枚印章 */
+function stamp(id, box, t0) {
+  crop(id, box, 'data-s="' + t0 + '" data-stamp="1"');
+}
+/* 诗列揭示：自右向左逐列，列内自上而下写出（裁掉底部） */
+function col(i, box, delay) {
+  crop('c' + i, box, 'data-d="' + delay + '" data-col="1"');
+}
+
+/*  actors */
+ink('mtn', [0, 45, 100, 42], 0.1, 1.6);             /* 山水主体（留出右下角给闲章） */
+ink('mtn-bl', [0, 87, 91, 13], 0.1, 1.6);           /* 左下底边 */
+ink('mtn-br', [91, 87, 9, 13], 0.1, 1.6);            /* 右下底边（含原章位，闲章盖在其上） */
+stamp('seal-big', [3.2, 2.8, 13.5, 20], 0.55);      /* 桂樓 引首章盖定 */
+/* 十四根诗列：自右向左（右起第一列是诗题 行路難·其一 侧） */
+const COLS = [37.8, 42.1, 46.3, 50.7, 54.9, 59.3, 63.5, 67.8,
+              72.0, 76.2, 80.4, 84.6, 88.9, 93.1];
+for (let i = 0; i < 14; i++) col(i, [COLS[i], 8, 4.0, 38], 1.35 + (13 - i) * 0.26);
+ink('lo1', [3.8, 27, 3.6, 19.5], 2.95, 0.9);        /* 落款：錄李白詩 */
+ink('lo2', [7.6, 27, 3.6, 19.5], 3.1, 0.9);         /* 落款：癸卯年冬月 */
+stamp('seal-small', [4.2, 42.3, 3.2, 4.8], 3.35);   /* 落款下名章 */
+stamp('seal-end', [91, 87, 6.2, 9.5], 4.35);        /* 江湖獨客 闲章收束 */
+
+const E = {};
+document.querySelectorAll('div[data-ink],div[data-stamp],div[data-col]').forEach(el => { E[el.id] = el; });
+
+window.film = {
+  duration: DUR,
+  frame(t) {
+    document.body.style.cssText = 'margin:0;width:1920px;height:1080px;background:' + PAPER + ';overflow:hidden;position:relative;';
+    for (const id in E) {
+      const el = E[id];
+      if (el.dataset.ink) {
+        const p = eoc((t - +el.dataset.d) / +el.dataset.u);
+        el.style.opacity = p;
+        el.style.transform = 'scale(' + (1.03 - 0.03 * p) + ')';
+      } else if (el.dataset.stamp) {
+        const p = eoc((t - +el.dataset.s) / 0.22);
+        el.style.opacity = clamp01((t - +el.dataset.s) / 0.08);
+        el.style.transform = 'rotate(' + (-3 - (1 - p) * 5) + 'deg) scale(' + (1.45 - 0.45 * p) + ')';
+      } else if (el.dataset.col) {
+        const p = eoc((t - +el.dataset.d) / 0.6);
+        el.style.opacity = clamp01((t - +el.dataset.d) / 0.25);
+        el.style.clipPath = 'inset(0 0 ' + ((1 - p) * 100) + '% 0)';
+      }
+    }
+  }
+};
+</script>
+</body></html>

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>t-grunge 复印噪点 · 扫描过纸</title>
+<style>
+  html, body { margin:0; padding:0; background:#0a0a0a; overflow:hidden; }
+  #stage { position:relative; width:1920px; height:1080px; overflow:hidden; background:#0a0a0a; }
+  /* 底图：一张"没复印好的"淡灰稿，逐渐清晰 */
+  #base { position:absolute; left:150px; top:0; width:1620px; height:1080px;
+          background-image:url('/assets/t-grunge.png');
+          background-size:1620px 1080px; background-position:0 0; }
+  /* 复印机扫描光带 */
+  #bar { position:absolute; left:150px; width:1620px; height:110px; display:none;
+         background:linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(235,242,255,0.55) 42%, rgba(255,255,255,0.85) 50%, rgba(235,242,255,0.55) 58%, rgba(255,255,255,0) 100%); }
+  /* 碳粉噪点覆盖层（canvas 生成瓦片） */
+  #noise { position:absolute; left:150px; top:0; width:1620px; height:1080px;
+           mix-blend-mode:overlay; }
+  .actor { position:absolute; background-image:url('/assets/t-grunge.png'); background-size:1620px 1080px; mix-blend-mode:multiply; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="base"></div>
+  <!-- 标题 NO MAP NO PLAN -->
+  <div class="actor" id="title" style="left:429px;top:53px;width:854px;height:283px;background-position:-279px -53px;"></div>
+  <!-- 右上：ISSUE 块 + 无政府符号 -->
+  <div class="actor" id="issue"   style="left:1576px;top:61px;width:167px;height:105px;background-position:-1426px -61px;"></div>
+  <div class="actor" id="anarchy" style="left:1590px;top:177px;width:150px;height:158px;background-position:-1440px -177px;"></div>
+  <!-- 左栏拼贴：骷髅框 / 打字句 / 标签条 / 竖排字 / 小照片 / 底句 -->
+  <div class="actor" id="skull"    style="left:176px;top:26px;width:250px;height:348px;background-position:-26px -26px;"></div>
+  <div class="actor" id="typetext" style="left:201px;top:353px;width:244px;height:126px;background-position:-51px -353px;"></div>
+  <div class="actor" id="strips"   style="left:269px;top:477px;width:194px;height:170px;background-position:-119px -477px;"></div>
+  <div class="actor" id="vert"     style="left:211px;top:477px;width:51px;height:382px;background-position:-61px -477px;"></div>
+  <div class="actor" id="photo"    style="left:296px;top:684px;width:172px;height:223px;background-position:-146px -684px;"></div>
+  <div class="actor" id="roadtext" style="left:247px;top:905px;width:178px;height:127px;background-position:-97px -905px;"></div>
+  <!-- 中：人影；右：山丘 -->
+  <div class="actor" id="figure" style="left:738px;top:413px;width:226px;height:544px;background-position:-588px -413px;"></div>
+  <div class="actor" id="hills"  style="left:1291px;top:361px;width:477px;height:396px;background-position:-1141px -361px;"></div>
+  <div id="bar"></div>
+  <div id="noise"></div>
+</div>
+<script>
+const DUR = 7.5;
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const eoC = x => 1 - Math.pow(1 - x, 3);
+const $ = id => document.getElementById(id);
+
+// 噪点瓦片：LCG 确定性生成 160×160
+(function makeNoise() {
+  let s = 99;
+  const r = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const c = document.createElement('canvas'); c.width = c.height = 160;
+  const ctx = c.getContext('2d');
+  const img = ctx.createImageData(160, 160);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = 90 + Math.floor(r() * 140);
+    img.data[i] = img.data[i+1] = img.data[i+2] = v;
+    img.data[i+3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  $('noise').style.backgroundImage = `url(${c.toDataURL()})`;
+})();
+
+// 打印时刻表：扫描光带中心扫过各actor顶边的时间
+// 光带 0.6s 起从 y=-110 扫到 y=1240，全程 2.9s
+const actors = [
+  ['title',    53, 279],   // [id, top, bottom]（canvas y）
+  ['skull',    26, 374],
+  ['issue',    61, 166],
+  ['typetext', 353, 479],
+  ['anarchy',  177, 335],
+  ['strips',   477, 647],
+  ['vert',     477, 859],
+  ['hills',    361, 757],
+  ['photo',    684, 907],
+  ['figure',   413, 957],
+  ['roadtext', 905, 1032],
+];
+const T0 = 0.6, SWEEP = 2.9, Y0 = -110, Y1 = 1240;
+const printT = top => T0 + ((top - Y0) / (Y1 - Y0)) * SWEEP;
+
+// 每actor的抖动序列（LCG，打印瞬间碳粉未定）
+const jit = {};
+actors.forEach(([id], k) => {
+  let s = 1000 + k * 77;
+  const r = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  jit[id] = Array.from({length: 4}, () => [(r() - 0.5) * 10, (r() - 0.5) * 8, 0.45 + r() * 0.55]);
+});
+
+window.film = {
+  duration: DUR,
+  frame(t) {
+    // ---- 底图：从"废复印件"（暗灰低对比）渐变清晰 ----
+    const e1 = eoC(clamp01((t - 0.2) / 5.3));
+    $('base').style.filter =
+      `brightness(${(0.30 + 0.70 * e1).toFixed(3)}) contrast(${(0.55 + 0.45 * e1).toFixed(3)}) grayscale(${((1 - e1) * 0.55).toFixed(3)})`;
+
+    // ---- 扫描光带 ----
+    const bar = $('bar');
+    if (t >= T0 && t <= T0 + SWEEP + 0.25) {
+      bar.style.display = 'block';
+      const by = Y0 + ((t - T0) / SWEEP) * (Y1 - Y0);
+      bar.style.top = (by - 55).toFixed(1) + 'px';
+      bar.style.opacity = (t > T0 + SWEEP ? Math.max(0, 1 - (t - T0 - SWEEP) / 0.25) : 1).toFixed(2);
+    } else bar.style.display = 'none';
+
+    // ---- actors：光带过后"印上"，先抖后定 ----
+    actors.forEach(([id, top]) => {
+      const el = $(id), tp = printT(top);
+      if (t < tp) { el.style.opacity = '0'; return; }
+      const u = t - tp;
+      if (u < 0.30) {
+        // 打印抖动：12fps 阶梯
+        const step = Math.min(3, Math.floor(u / 0.075));
+        const [jx, jy, op] = jit[id][step];
+        el.style.opacity = op.toFixed(2);
+        el.style.transform = `translate(${jx.toFixed(1)}px, ${jy.toFixed(1)}px)`;
+        el.style.filter = `contrast(1.25) brightness(1.05)`;
+      } else {
+        el.style.opacity = '1';
+        el.style.transform = 'translate(0, 0)';
+        el.style.filter = 'none';
+      }
+    });
+
+    // ---- 噪点层：全程 8fps 闪烁，后半程衰减 ----
+    const nz = $('noise');
+    const amp = t < 3.2 ? 0.55 : t < 6.6 ? 0.55 * (1 - (t - 3.2) / 3.4) : 0;
+    if (amp <= 0.01) { nz.style.display = 'none'; }
+    else {
+      nz.style.display = 'block';
+      const f = Math.floor(t * 8);
+      nz.style.backgroundPosition = `${(f * 37) % 160}px ${(f * 61) % 160}px`;
+      nz.style.opacity = (amp * (0.7 + 0.3 * ((f % 3) / 2))).toFixed(2);
+    }
+
+    // ---- 收尾卡纸微抖（5.9s 一次，勿多）----
+    const u = t - 5.9;
+    let jx = 0;
+    if (u >= 0 && u < 0.30) jx = [0, -7, 5, -3, 0][Math.min(4, Math.floor(u / 0.06))];
+    $('stage').style.transform = jx ? `translateX(${jx}px)` : 'none';
+  }
+};
+</script>
+</body>
+</html>

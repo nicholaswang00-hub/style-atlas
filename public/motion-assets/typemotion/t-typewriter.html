@@ -1,0 +1,97 @@
+<!doctype html>
+<html><head><meta charset="utf-8"></head>
+<body>
+<script type="module">
+/* 打字机档案风 · 专属动效分镜
+   动法性格：逐字打出——照片先显影钉在纸上，打字机以恒定速度从左到右
+            逐行打出字块（clip 横移即打字），咖啡渍中途洇开，
+            手写字批注最后浮现，光标随行闪烁、打完定格
+   元件：示范图自身的 CASE FILE 抬头 / 标题 / 三段正文+红字段落 /
+        照片 / 咖啡渍 / 左右手写批注 / 红圈 / 底注 */
+const SRC = '/assets/t-typewriter.png';
+const PAPER = '#c2ab85';
+const DUR = 6.4;
+
+/* 羽化遮罩：所有演员边缘羽化，融入纸底，避免硬边补丁感 */
+const FEATHER = 'mask-image:radial-gradient(130% 130% at 50% 50%, #000 58%, transparent 82%);' +
+                '-webkit-mask-image:radial-gradient(130% 130% at 50% 50%, #000 58%, transparent 82%);';
+
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const eoc = x => 1 - Math.pow(1 - clamp01(x), 3);
+
+document.body.insertAdjacentHTML('beforeend', '<div id="frame"></div>');
+
+function crop(id, box, extra) {
+  const [x, y, w, h] = box;
+  const px = w >= 100 ? 0 : x / (100 - w) * 100;
+  const py = h >= 100 ? 0 : y / (100 - h) * 100;
+  document.body.insertAdjacentHTML('beforeend',
+    '<div id="' + id + '" style="position:absolute;left:' + x + '%;top:' + y + '%;width:' + w + '%;height:' + h + '%;' +
+    'background-image:url(&quot;' + SRC + '&quot;);background-size:' + (100 / w * 100) + '% ' + (100 / h * 100) + '%;' +
+    'background-position:' + px + '% ' + py + '%;' + FEATHER + '"' +
+    (extra || '') + '></div>');
+}
+
+/* 打字：clip 从左到右匀速展开，光标跟随 */
+function type(id, box, t0, dur) {
+  crop(id, box, 'data-t0="' + t0 + '" data-t1="' + (t0 + dur) + '" data-type="1"');
+}
+/* 显影（照片/渍/手写）：柔和淡入 */
+function dev(id, box, t0, dur) {
+  crop(id, box, 'data-d="' + t0 + '" data-u="' + dur + '" data-dev="1"');
+}
+
+/*  actors */
+crop('paperTex', [30, 46, 55, 38], 'data-tex="1"');                  /* 纸纹底（低透明、恒在） */
+dev('photo', [14, 41, 72, 43], 0.1, 0.9);                            /* 照片先显影（顶到 41%，不含红字） */
+dev('stain', [71, 1.5, 29, 41], 1.5, 0.9);                           /* 咖啡渍中途洇开 */
+type('header', [3.5, 3, 28, 9], 0.35, 0.85);                         /* CASE FILE 抬头 */
+type('ttl', [29, 5.5, 42, 5.5], 1.3, 0.7);                           /* 标题行 */
+type('p1', [29, 11.5, 41, 9.5], 2.1, 1.05);                          /* 正文段一 */
+type('p2', [29, 22.5, 41, 7.5], 3.3, 0.85);                          /* 正文段二 */
+type('p3', [29, 32.5, 41, 7], 4.25, 0.85);                           /* 红字段落 */
+type('footer', [34.5, 84, 44, 8.5], 5.2, 0.95);                      /* 底注 */
+dev('noteL', [1, 17, 14, 32], 5.35, 0.6);                            /* 左手写批注 */
+dev('noteR', [84.5, 23, 15, 21], 5.5, 0.6);                          /* 右手写批注 */
+dev('circle', [0.5, 60, 11, 15], 5.6, 0.55);                         /* 红圈 */
+crop('cursor', [0, 0, 1, 4], 'data-cur="1"');                        /* 打字光标 */
+
+const E = {};
+document.querySelectorAll('div[data-type],div[data-dev]').forEach(el => { E[el.id] = el; });
+const CUR = document.querySelector('div[data-cur]');
+document.getElementById('paperTex').style.opacity = 0.45;            /* 纸纹常驻低透明 */
+
+/* 光标闪烁节拍 */
+const blinkOn = t => (t * 2.4) % 1 < 0.58;
+
+window.film = {
+  duration: DUR,
+  frame(t) {
+    document.body.style.cssText = 'margin:0;width:1920px;height:1080px;background:' + PAPER + ';overflow:hidden;position:relative;';
+    let curX = 3.5, curY = 3, curVis = false;   /* 光标默认在抬头块尾 */
+    for (const id in E) {
+      const el = E[id];
+      if (el.dataset.type) {
+        const t0 = +el.dataset.t0, t1 = +el.dataset.t1;
+        const p = clamp01((t - t0) / (t1 - t0));
+        el.style.opacity = t >= t0 ? 1 : 0;
+        el.style.clipPath = 'inset(0 ' + ((1 - p) * 100) + '% 0 0)';
+        if (t >= t0 && t <= t1 + 0.28) {        /* 打字期间光标跟到行尾，打完停 0.28s */
+          curX = +el.style.left.replace('%', '') + +el.style.width.replace('%', '') * p + 0.4;
+          curY = +el.style.top.replace('%', '');
+          curVis = blinkOn(t);
+        }
+      } else if (el.dataset.dev) {
+        const p = eoc((t - +el.dataset.d) / +el.dataset.u);
+        el.style.opacity = p;
+        el.style.transform = 'scale(' + (1.015 - 0.015 * p) + ')';
+      }
+    }
+    CUR.style.left = curX + '%';
+    CUR.style.top = curY + '%';
+    CUR.style.opacity = curVis ? 1 : 0;
+    CUR.style.background = '#2b2416';
+  }
+};
+</script>
+</body></html>

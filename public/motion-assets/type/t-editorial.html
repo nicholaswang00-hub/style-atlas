@@ -1,0 +1,85 @@
+<!doctype html>
+<html><head><meta charset="utf-8"></head>
+<body>
+<script type="module">
+/* 杂志编辑风 · 专属编排：翻页打开 + 栏目逐栏揭示
+   左页刊头滑入 → 大图从页底升起 → 右页绕书脊翻页打开 →
+   三栏/边栏逐栏左→右擦出（首字下沉同步砸落）→ 页脚folio淡入，归于安静 */
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const eoC = x => 1 - Math.pow(1 - x, 3);
+const SRC = '/assets/t-editorial.png';
+const DW = 1620, DH = 1080, OX = 150;
+
+const crop = (x, y, w, h, extra = '') =>
+  `position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;` +
+  `background-image:url('${SRC}');background-size:${DW}px ${DH}px;` +
+  `background-position:${-(x - OX)}px ${-y}px;${extra}`;
+
+document.body.insertAdjacentHTML('beforeend', `
+  <div id="base" style="position:absolute;left:${OX}px;top:0;width:${DW}px;height:${DH}px;background:#e4e1db;"></div>
+  <div id="gutter" style="position:absolute;left:${OX}px;top:0;width:${DW}px;height:${DH}px;
+       background:linear-gradient(90deg, transparent 44%, rgba(0,0,0,.14) 49.4%, rgba(0,0,0,.30) 50%,
+       rgba(0,0,0,.14) 50.6%, transparent 56%);"></div>
+  <div id="leftunit" style="position:absolute;left:0;top:0;width:760px;height:480px;">
+    <div style="${crop(234, 60, 110, 18)}"></div>
+    <div style="${crop(231, 110, 446, 245)}"></div>
+    <div style="${crop(234, 354, 353, 71)}"></div>
+    <div style="${crop(234, 442, 183, 25)}"></div>
+  </div>
+  <div id="photo" style="${crop(174, 540, 786, 473)}"></div>
+  <div id="quote" style="${crop(733, 166, 170, 208)}"></div>
+  <div id="flipwrap" style="position:absolute;left:0;top:0;width:1920px;height:1080px;perspective:2000px;">
+    <div id="flip" style="position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:960px 50%;">
+      <div id="col1" style="${crop(1001, 119, 210, 378)}"></div>
+      <div id="col2" style="${crop(1227, 119, 227, 378)}"></div>
+      <div id="side" style="${crop(1478, 110, 219, 387)}"></div>
+      <div style="${crop(1585, 60, 112, 16)}"></div>
+    </div>
+  </div>
+  <div id="dropcap" style="${crop(1006, 117, 76, 110)}"></div>
+  <div id="folio" style="${crop(150, 1008, 1620, 33)}"></div>`);
+
+window.film = {
+  duration: 7,
+  frame(t) {
+    document.body.style.cssText = 'margin:0;width:1920px;height:1080px;background:#101010;overflow:hidden;position:relative;';
+    // 1. 左页刊头滑入 0.3-1.25
+    const e1 = eoC(clamp01((t - 0.3) / 0.95));
+    const leftunit = document.getElementById('leftunit');
+    leftunit.style.opacity = e1 < 0.02 ? 0 : 1;
+    leftunit.style.transform = `translateX(${(1 - e1) * -420}px)`;
+    // 2. 大图从页底升起 0.6-1.7（clip 顶内缩 100→0）
+    const e2 = eoC(clamp01((t - 0.6) / 1.1));
+    const photo = document.getElementById('photo');
+    photo.style.opacity = e2 < 0.02 ? 0 : 1;
+    photo.style.clipPath = `inset(${(1 - e2) * 100}% 0 0 0)`;
+    // 3. 右页绕书脊翻页打开 0.9-2.1
+    const e3 = eoC(clamp01((t - 0.9) / 1.2));
+    const flip = document.getElementById('flip');
+    flip.style.transform = `rotateY(${(1 - e3) * -75}deg)`;
+    flip.style.opacity = e3 < 0.02 ? 0 : 1;
+    // 4. 引文淡入右移就位 1.35-2.1
+    const e4 = eoC(clamp01((t - 1.35) / 0.75));
+    const quote = document.getElementById('quote');
+    quote.style.opacity = e4 < 0.02 ? 0 : e4;
+    quote.style.transform = `translateX(${(1 - e4) * 40}px)`;
+    // 5. 栏目逐栏左→右擦出 2.15 起，每栏 0.35 间隔
+    const cols = ['col1', 'col2', 'side'].map(id => document.getElementById(id));
+    cols.forEach((c, i) => {
+      const e = eoC(clamp01((t - 2.15 - i * 0.35) / 0.5));
+      c.style.clipPath = `inset(0 ${(1 - e) * 100}% 0 0)`;
+    });
+    // 6. 首字下沉砸落 2.15-2.5
+    const e6 = eoC(clamp01((t - 2.15) / 0.35));
+    const dropcap = document.getElementById('dropcap');
+    dropcap.style.opacity = e6 < 0.02 ? 0 : 1;
+    dropcap.style.transform = `scale(${1.7 - 0.7 * e6})`;
+    dropcap.style.transformOrigin = '0% 100%';
+    // 7. 页脚 folio 淡入 3.6-4.2
+    const e7 = eoC(clamp01((t - 3.6) / 0.6));
+    const folio = document.getElementById('folio');
+    folio.style.opacity = e7 < 0.02 ? 0 : e7;
+  }
+};
+</script>
+</body></html>

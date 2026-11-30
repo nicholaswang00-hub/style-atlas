@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>c-pov 主观视角 · 手持呼吸</title>
+<style>
+  html, body { margin:0; padding:0; background:#0a0a0a; overflow:hidden; }
+  #stage { position:relative; width:1920px; height:1080px; overflow:hidden; background:#0a0a0a; }
+  #rig { position:absolute; inset:0; will-change:transform; }
+  #img { position:absolute; left:150px; top:0; width:1620px; height:1080px; }
+  #vig { position:absolute; inset:0; pointer-events:none;
+         background:radial-gradient(ellipse at center, transparent 62%, rgba(0,0,0,.28) 100%); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="rig">
+    <img id="img" src="/assets/c-pov.png" alt="">
+    <div id="vig"></div>
+  </div>
+</div>
+<script>
+const DUR = 5;
+const TAU = Math.PI * 2;
+const rig = document.getElementById('rig');
+
+window.film = {
+  duration: DUR,
+  frame(t) {
+    const p = (t % DUR) / DUR;
+    // 手持漫游：全部整数周期正弦叠加，净位移为零，循环无缝
+    const x = 14 * Math.sin(TAU * p) + 6 * Math.sin(TAU * 3 * p + 1.0);
+    const y = 10 * Math.sin(TAU * 2 * p + 0.5) + 4 * Math.sin(TAU * 5 * p);
+    const roll = 0.5 * Math.sin(TAU * p + 0.8) + 0.2 * Math.sin(TAU * 4 * p);
+    const s = 1.20 + 0.012 * Math.sin(TAU * 2 * p + 2.0); // 满幅覆盖 + 呼吸式微推拉
+    rig.style.transformOrigin = '960px 540px';
+    rig.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${roll.toFixed(2)}deg) scale(${s.toFixed(3)})`;
+  },
+};
+</script>
+</body>
+</html>

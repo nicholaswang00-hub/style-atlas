@@ -1,31 +1,73 @@
-# 风格图谱 Style Atlas
+# React + TypeScript + Vite
 
-> AI 创作风格参考：102 条画面 / 镜头 / 叙事 / 音乐 / 博主风格词条，中英双语提示词，免费复制。
-> A curated, bilingual library of 102 AI style prompts — visual, camera, narrative, music & creator styles.
+This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
-🌐 **在线访问 / Live**
+Currently, two official plugins are available:
 
-- 国内：[styleatlas-gallery.cn](https://styleatlas-gallery.cn)
-- 海外：[style-atlas.n-ai-gallery.workers.dev](https://style-atlas.n-ai-gallery.workers.dev)
+- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
+- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
 
-## 每条词条给你什么 / What's in an entry
+## React Compiler
 
-- 🎨 AI 生成示例图/视频（素材为 AI 生成的风格示意）
-- 📋 英文提示词 + 负面提示词 + 中文关键词，一键复制
-- 🔗 「相近 →」指路：找到下一个想要的感觉
-- 🧩 「拼搭」：跨模块组合多种风格，一次拿走整条 prompt
-- 🔥 本周热门：浏览/复制/分享行为实时排行
-- ↗️ 词条分享：复制深链接，对方打开自动定位高亮
+The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
 
-## 技术栈 / Stack
+## Expanding the ESLint configuration
 
-React 18 · TypeScript · Vite · 双站部署（腾讯云 EdgeOne Pages + Cloudflare Workers）· EdgeOne Pages Functions + KV（热度计数）· 百度统计
+If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
 
-## 反馈 / Feedback
+```js
+export default defineConfig([
+  globalIgnores(['dist']),
+  {
+    files: ['**/*.{ts,tsx}'],
+    extends: [
+      // Other configs...
 
-- [腾讯问卷](https://wj.qq.com/s2/28287493/pv0t/)
-- [GitHub Issues](../../issues)
+      // Remove tseslint.configs.recommended and replace with this
+      tseslint.configs.recommendedTypeChecked,
+      // Alternatively, use this for stricter rules
+      tseslint.configs.strictTypeChecked,
+      // Optionally, add this for stylistic rules
+      tseslint.configs.stylisticTypeChecked,
 
----
+      // Other configs...
+    ],
+    languageOptions: {
+      parserOptions: {
+        project: ['./tsconfig.node.json', './tsconfig.app.json'],
+        tsconfigRootDir: import.meta.dirname,
+      },
+      // other options...
+    },
+  },
+])
+```
 
-© 风格图谱 · 沪ICP备2026058359号-1
+You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+
+```js
+// eslint.config.js
+import reactX from 'eslint-plugin-react-x'
+import reactDom from 'eslint-plugin-react-dom'
+
+export default defineConfig([
+  globalIgnores(['dist']),
+  {
+    files: ['**/*.{ts,tsx}'],
+    extends: [
+      // Other configs...
+      // Enable lint rules for React
+      reactX.configs['recommended-typescript'],
+      // Enable lint rules for React DOM
+      reactDom.configs.recommended,
+    ],
+    languageOptions: {
+      parserOptions: {
+        project: ['./tsconfig.node.json', './tsconfig.app.json'],
+        tsconfigRootDir: import.meta.dirname,
+      },
+      // other options...
+    },
+  },
+])
+```

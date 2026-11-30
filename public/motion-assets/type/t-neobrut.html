@@ -1,0 +1,112 @@
+<!doctype html>
+<html><head><meta charset="utf-8"></head>
+<body>
+<script type="module">
+/* 新粗野主义 · 专属编排：硬边色块 + 单字重砸
+   色块硬切入场（蓝/黄/红）→ 人物插画带粗黑框撞入 →
+   BEYOND THE HORIZON 单字交替砸落（蓝红硬阴影错位）→ 徽章旋转落位 */
+const BLUE = '#1d50b0', RED = '#d8351f', YELLOW = '#f2c500', BLACK = '#111111';
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const eoQ = x => 1 - Math.pow(1 - x, 4);          // easeOutQuart：更硬的急停
+const SRC = '/assets/t-neobrut.png';
+
+document.body.insertAdjacentHTML('beforeend', `
+  <div id="scene" style="position:absolute;left:52%;top:4%;width:45%;height:92%;
+       background-image:url('${SRC}');background-size:222% 109%;
+       background-position:94.5% 50%;border:10px solid ${BLACK};"></div>
+  <div id="blocks" style="position:absolute;left:3%;top:5%;width:45%;height:90%;"></div>
+  <div id="headline" style="position:absolute;left:3.5%;top:26%;width:46%;"></div>
+  <div id="badge" style="position:absolute;right:2.2%;bottom:4.5%;background:#fff;border:8px solid ${RED};
+       padding:26px 34px;font-family:Arial,sans-serif;font-weight:900;font-size:56px;
+       color:${RED};letter-spacing:2px;text-align:center;line-height:1.15;"></div>`);
+
+// 人物场景：粗黑框，撞入
+const scene = document.getElementById('scene');
+
+// 左侧色块网格：黄箭头块 / 蓝 2025 块 / 红星号块 / 黑字说明块
+const blocks = document.getElementById('blocks');
+blocks.innerHTML = `
+  <div id="blk-exp" style="position:absolute;left:0;top:0;width:100%;font-family:Arial,sans-serif;
+    font-weight:900;font-size:64px;color:${BLACK};letter-spacing:2px;line-height:1.05;"></div>
+  <div id="blk-yellow" style="position:absolute;left:0;top:63%;width:31%;height:17%;background:${YELLOW};
+    border:7px solid ${BLACK};display:flex;align-items:center;justify-content:center;
+    font-size:88px;color:${BLACK};font-family:Arial,sans-serif;font-weight:900;">↗</div>
+  <div id="blk-info" style="position:absolute;left:34%;top:63%;width:40%;height:17%;border:7px solid ${BLACK};
+    padding:14px 22px;font-family:Arial,sans-serif;font-weight:800;font-size:34px;color:${BLACK};
+    line-height:1.22;background:#fff;">THE WORLD AWAITS<br><span style="font-size:26px;">GO FARTHER · SEE MORE · LIVE FULLY</span></div>
+  <div id="blk-blue" style="position:absolute;left:77%;top:63%;width:23%;height:17%;background:${BLUE};
+    border:7px solid ${BLACK};display:flex;align-items:center;justify-content:center;
+    font-family:Arial,sans-serif;font-weight:900;font-size:64px;color:#fff;line-height:0.95;text-align:center;">20<br>25</div>
+  <div id="blk-red" style="position:absolute;left:0;top:82%;width:31%;height:18%;background:${RED};
+    border:7px solid ${BLACK};display:flex;align-items:center;justify-content:center;
+    font-size:96px;color:#fff;font-family:Arial,sans-serif;font-weight:900;">✳</div>
+  <div id="blk-adv" style="position:absolute;left:34%;top:82%;width:66%;height:18%;border:7px solid ${BLACK};
+    background:${YELLOW};display:flex;align-items:center;padding:0 30px;gap:26px;
+    font-family:Arial,sans-serif;font-weight:900;font-size:52px;color:${BLACK};">ADVENTURE IS CALLING <span style="font-size:64px;">→</span></div>`;
+document.getElementById('blk-exp').innerHTML = 'EXPLORE<br>DREAM<br>DISCOVER';
+
+// 大字：两行，每字一个 span（含蓝红错位硬阴影）
+const headline = document.getElementById('headline');
+const mkLine = (txt, size, top) => {
+  const d = document.createElement('div');
+  d.style.cssText = `position:absolute;left:0;top:${top};white-space:nowrap;
+    font-family:'Arial Black',Arial,sans-serif;font-weight:900;font-size:${size}px;color:${BLACK};
+    letter-spacing:0;line-height:1;`;
+  [...txt].forEach(ch => {
+    const s = document.createElement('span');
+    s.textContent = ch; s.style.display = 'inline-block'; s.style.position = 'relative';
+    d.appendChild(s);
+  });
+  headline.appendChild(d);
+  return [...d.children];
+};
+const L1 = mkLine('BEYOND', 218, '0px');
+const L2 = mkLine('THE HORIZON', 152, '230px');
+// 硬阴影层：蓝/红错位块（用 text-shadow 模拟硬错位）
+L1.forEach((s, i) => { s.style.textShadow = `${i % 2 ? -14 : 14}px 10px 0 ${BLUE}`; });
+L2.forEach((s, i) => { s.style.textShadow = `${i % 2 ? 12 : -12}px 8px 0 ${RED}`; });
+
+const badge = document.getElementById('badge');
+badge.innerHTML = `NO PLAN<br>NO LIMITS<br><span style="font-size:38px;letter-spacing:8px;color:${BLACK};">★★★★★</span>`;
+
+const BLK_IDS = ['blk-yellow', 'blk-info', 'blk-blue', 'blk-red', 'blk-adv'];
+const blks = BLK_IDS.map(id => document.getElementById(id));
+
+window.film = {
+  duration: 7,
+  frame(t) {
+    document.body.style.cssText = `margin:0;width:1920px;height:1080px;background:#fff;overflow:hidden;position:relative;`;
+    // 0. EXPLORE 三行 0.1-0.7
+    const exp = document.getElementById('blk-exp');
+    const ee = eoQ(clamp01((t - 0.1) / 0.55));
+    exp.style.opacity = ee; exp.style.transform = `translateX(${(1 - ee) * -300}px)`;
+    // 1. 人物场景撞入 0.2-0.9（硬停）
+    const es = eoQ(clamp01((t - 0.2) / 0.65));
+    scene.style.transform = `translateX(${(1 - es) * 900}px)`;
+    scene.style.opacity = es < 0.02 ? 0 : 1;
+    // 2. 色块硬切 0.7 起，每块 0.09 间隔，从上或从下砸
+    blks.forEach((b, i) => {
+      const e = eoQ(clamp01((t - 0.7 - i * 0.1) / 0.35));
+      const from = i % 2 === 0 ? -260 : 260;
+      b.style.opacity = e < 0.02 ? 0 : 1;
+      b.style.transform = `translateY(${(1 - e) * from}px)`;
+    });
+    // 3. 大字交替砸落 1.4 起，每字 0.055（上行从下砸、下行从上砸）
+    L1.forEach((s, i) => {
+      const e = eoQ(clamp01((t - 1.4 - i * 0.055) / 0.3));
+      s.style.opacity = e < 0.02 ? 0 : 1;
+      s.style.transform = `translateY(${(1 - e) * 300}px)`;
+    });
+    L2.forEach((s, i) => {
+      const e = eoQ(clamp01((t - 2.2 - i * 0.045) / 0.3));
+      s.style.opacity = e < 0.02 ? 0 : 1;
+      s.style.transform = `translateY(${(1 - e) * -220}px)`;
+    });
+    // 4. 徽章旋转落位 3.3
+    const eb = eoQ(clamp01((t - 3.3) / 0.5));
+    badge.style.opacity = eb < 0.02 ? 0 : 1;
+    badge.style.transform = `rotate(${(1 - eb) * 24}deg) scale(${0.6 + 0.4 * eb})`;
+  }
+};
+</script>
+</body></html>

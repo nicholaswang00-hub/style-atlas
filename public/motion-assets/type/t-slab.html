@@ -1,0 +1,97 @@
+<!doctype html>
+<html><head><meta charset="utf-8"></head>
+<body>
+<script type="module">
+/* 美式复古粗衬线 · 专属编排：徽章圆形揭示 + 衬线字母逐字盖章
+   暗色木牌亮起 → 红色横幅挂牌落下（含整行字）→ 荒漠景色升起 →
+   WANDER/FURTHER 十三字逐字盖章复击（缩放+微旋+闪光）→
+   徽章如火漆圆揭烙下、星标弹定 → 底条左→右擦出 → 尾声整版缓推近 */
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const eoC = x => 1 - Math.pow(1 - x, 3);
+const SRC = '/assets/t-slab.png';
+const DW = 1620, DH = 1080, OX = 150;
+
+const crop = (x, y, w, h, extra = '') =>
+  `position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;` +
+  `background-image:url('${SRC}');background-size:${DW}px ${DH}px;` +
+  `background-position:${-(x - OX)}px ${-y}px;${extra}`;
+
+document.body.insertAdjacentHTML('beforeend', `
+  <div id="all" style="position:absolute;left:0;top:0;width:1920px;height:1080px;">
+    <div id="base" style="${crop(OX, 0, DW, DH, 'filter:brightness(0.16);')}"></div>
+    <div id="scene" style="${crop(182, 502, 1063, 475)}"></div>
+    <div id="banner" style="${crop(150, 0, 1620, 525)}"></div>
+    <div id="glow" style="position:absolute;left:1220px;top:520px;width:510px;height:520px;display:none;
+         background:radial-gradient(closest-side, rgba(255,120,30,0.55), rgba(255,120,30,0));"></div>
+    <div id="badge" style="${crop(1240, 495, 532, 535)}"></div>
+    <div id="star" style="${crop(1519, 837, 81, 81)}"></div>
+    <div id="strip" style="${crop(539, 967, 939, 64)}"></div>
+    <div id="letters"></div>
+  </div>`);
+
+// 十三字槽位（PIL 量切，行 y 42-255 / 264-500）
+const W1 = [[385, 667], [667, 837], [837, 1030], [1030, 1206], [1206, 1375], [1375, 1551]];
+const W2 = [[263, 469], [469, 589], [589, 696], [696, 902], [902, 1106], [1106, 1318], [1318, 1689]];
+const letters = document.getElementById('letters');
+const mk = ([x0, x1], y0, y1) => {
+  const d = document.createElement('div');
+  d.style.cssText = crop(x0, y0, x1 - x0, y1 - y0);
+  d.style.transformOrigin = '50% 85%';
+  letters.appendChild(d);
+  return d;
+};
+const row1 = W1.map(s => mk(s, 42, 255));
+const row2 = W2.map(s => mk(s, 264, 500));
+
+window.film = {
+  duration: 7.5,
+  frame(t) {
+    document.body.style.cssText = 'margin:0;width:1920px;height:1080px;background:#221610;overflow:hidden;position:relative;';
+    const all = document.getElementById('all');
+    // 1. 红色横幅挂牌落下 0.2-0.9
+    const e1 = eoC(clamp01((t - 0.2) / 0.7));
+    const banner = document.getElementById('banner');
+    banner.style.opacity = e1 < 0.02 ? 0 : 1;
+    banner.style.transform = `translateY(${(1 - e1) * -560}px)`;
+    // 2. 荒漠景色升起 0.5-1.4
+    const e2 = eoC(clamp01((t - 0.5) / 0.9));
+    const scene = document.getElementById('scene');
+    scene.style.opacity = e2 < 0.02 ? 0 : 1;
+    scene.style.clipPath = `inset(${(1 - e2) * 100}% 0 0 0)`;
+    // 3. 字母逐字盖章：WANDER 1.05 起每字 0.1，FURTHER 1.8 起每字 0.1
+    const stamp = (el, i, t0) => {
+      const e = eoC(clamp01((t - t0 - i * 0.1) / 0.3));
+      if (e <= 0) { el.style.opacity = 0; return; }
+      el.style.opacity = 1;
+      const s = 1 + 0.38 * (1 - e);
+      el.style.transform = `scale(${s}) rotate(${(1 - e) * (i % 2 ? 2.2 : -2.2)}deg) translateY(${(1 - e) * -14}px)`;
+      el.style.filter = `brightness(${1 + 0.45 * (1 - e)}) saturate(1.15)`;
+    };
+    row1.forEach((el, i) => stamp(el, i, 1.05));
+    row2.forEach((el, i) => stamp(el, i, 1.8));
+    // 4. 徽章如火漆圆揭 2.6-3.4 + 烙铁辉光
+    const e4 = eoC(clamp01((t - 2.6) / 0.8));
+    const badge = document.getElementById('badge');
+    badge.style.opacity = e4 < 0.02 ? 0 : 1;
+    badge.style.clipPath = `circle(${e4 * 78}% at 231px 268px)`;
+    const glow = document.getElementById('glow');
+    const eg = clamp01((t - 2.5) / 0.7);
+    glow.style.display = eg > 0 && eg < 1 ? 'block' : 'none';
+    glow.style.opacity = (1 - eg) * 0.9;
+    // 5. 星标弹定 3.15-3.45
+    const e5 = eoC(clamp01((t - 3.15) / 0.3));
+    const star = document.getElementById('star');
+    star.style.opacity = e5 < 0.02 ? 0 : 1;
+    star.style.transform = `scale(${2.2 - 1.2 * e5})`;
+    star.style.transformOrigin = '50% 50%';
+    // 6. 底条左→右擦出 3.7-4.3
+    const e6 = eoC(clamp01((t - 3.7) / 0.6));
+    const strip = document.getElementById('strip');
+    strip.style.opacity = e6 < 0.02 ? 0 : 1;
+    strip.style.clipPath = `inset(0 ${(1 - e6) * 100}% 0 0)`;
+    // 7. 收尾即定格（letterpress 的笃定，不做推近——避免露出画布边）
+    all.style.transform = 'scale(1)';
+  }
+};
+</script>
+</body></html>

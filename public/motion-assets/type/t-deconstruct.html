@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>t-deconstruct 解构拼贴 · 碎片重组</title>
+<style>
+  html, body { margin:0; padding:0; background:#0a0a0a; overflow:hidden; }
+  #stage { position:relative; width:1920px; height:1080px; overflow:hidden; background:#0a0a0a; }
+  .shard { position:absolute; background-image:url('/assets/t-deconstruct.png');
+           background-size:1620px 1080px; opacity:0; will-change:transform; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+const DUR = 7.5;
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const eoC = x => 1 - Math.pow(1 - x, 3);
+const S = 1620 / 1536; // contain-fit 缩放（同全部编排）
+
+// 4×3 碎片网格（右/下两列收缩 2px 重叠，终帧无缝拼满整张海报）
+const COLS = [0, 384, 768, 1152];
+const ROWS = [0, 341, 682];
+const TW = [388, 388, 388, 384];
+const TH = [345, 345, 342];
+
+// LCG 确定性散射表
+let seed = 7;
+const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+
+const shards = [];
+const stage = document.getElementById('stage');
+for (let r = 0; r < 3; r++) {
+  for (let c = 0; c < 4; c++) {
+    const sx = COLS[c], sy = ROWS[r], sw = TW[c], sh = TH[r];
+    const el = document.createElement('div');
+    el.className = 'shard';
+    const X = sx * S + 150, Y = sy * S;
+    el.style.left = X + 'px'; el.style.top = Y + 'px';
+    el.style.width = sw * S + 'px'; el.style.height = sh * S + 'px';
+    el.style.backgroundPosition = `-${X - 150}px -${Y}px`;
+    stage.appendChild(el);
+    shards.push({
+      el,
+      dx: (rnd() * 2 - 1) * 460,
+      dy: (rnd() * 2 - 1) * 300,
+      rot: (rnd() * 2 - 1) * 26,
+      ord: rnd(),
+    });
+  }
+}
+// 装配顺序：乱序（磁吸式依次归位）
+const order = shards.map((s, i) => i).sort((a, b) => shards[a].ord - shards[b].ord);
+order.forEach((shardIdx, seq) => { shards[shardIdx].delay = 0.25 + seq * 0.17; });
+
+// 3.1s 起一次 0.4s 错位抖动（故障感）
+const GL = [0, -9, 6, -4, 11, -7, 3, 0];
+
+window.film = {
+  duration: DUR,
+  frame(t) {
+    for (const s of shards) {
+      const p = clamp01((t - s.delay) / 0.55);
+      if (p <= 0) { if (s.el.style.opacity !== '0') s.el.style.opacity = '0'; continue; }
+      const e = eoC(p), k = 1 - e;
+      s.el.style.opacity = String(Math.min(1, p * 1.8));
+      s.el.style.transform =
+        `translate(${(s.dx * k).toFixed(1)}px, ${(s.dy * k).toFixed(1)}px)` +
+        ` rotate(${(s.rot * k).toFixed(2)}deg) scale(${(1 + 0.08 * k).toFixed(3)})`;
+    }
+    // 整体：抖动窗口 + 收尾心跳（只缩不放大，防露黑边）
+    let gx = 0, sc = 1;
+    if (t >= 3.1 && t < 3.5) {
+      const gi = Math.min(GL.length - 1, Math.floor((t - 3.1) / 0.05));
+      gx = GL[gi] * (1 - (t - 3.1) / 0.4);
+    }
+    if (t >= 4.3 && t < 4.8) {
+      sc = 1 - 0.012 * Math.sin(Math.PI * clamp01((t - 4.3) / 0.5));
+    }
+    stage.style.transform = `translateX(${gx.toFixed(1)}px) scale(${sc.toFixed(4)})`;
+  }
+};
+</script>
+</body>
+</html>

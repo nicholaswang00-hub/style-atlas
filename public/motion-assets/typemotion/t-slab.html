@@ -1,0 +1,103 @@
+<!doctype html>
+<html><head><meta charset="utf-8"></head>
+<body>
+<script type="module">
+/* 粗衬线展示（美式西部）· 专属动效分镜
+   动法性格：压印——重量级标题整块砸落、两回弹定版，全屏震尘土；
+            荒漠场景 heavyweight 上推，徽章旋入，底标语最后顶出
+   元件：示范图自身的 WANDER FURTHER 标题块 / 荒漠场景 / ROAM 徽章 / 底标语 */
+const SRC = '/assets/t-slab.png';
+const RED = '#5c1f14';
+const DUR = 3.2;
+
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const eoc = x => 1 - Math.pow(1 - clamp01(x), 3);
+
+document.body.insertAdjacentHTML('beforeend', '<div id="frame"></div>');
+
+function crop(id, box, extra) {
+  const [x, y, w, h] = box;
+  const px = w >= 100 ? 0 : x / (100 - w) * 100;
+  const py = h >= 100 ? 0 : y / (100 - h) * 100;
+  document.body.insertAdjacentHTML('beforeend',
+    '<div id="' + id + '" style="position:absolute;left:' + x + '%;top:' + y + '%;width:' + w + '%;height:' + h + '%;' +
+    'background-image:url(&quot;' + SRC + '&quot;);background-size:' + (100 / w * 100) + '% ' + (100 / h * 100) + '%;' +
+    'background-position:' + px + '% ' + py + '%;"' +
+    (extra || '') + '></div>');
+}
+
+/* 淡入（木纹顶条） */
+function fade(id, box, t0, dur) {
+  crop(id, box, 'data-d="' + t0 + '" data-u="' + dur + '" data-fade="1"');
+}
+/* 重磅砸落：加速下坠 + 落地两回弹，落点触发全屏震 */
+function slam(id, box, t0) {
+  crop(id, box, 'data-t0="' + t0 + '" data-slam="1"');
+}
+/* 重量上推 */
+function slideUp(id, box, t0, dur, dist) {
+  crop(id, box, 'data-d="' + t0 + '" data-u="' + dur + '" data-dist="' + dist + '" data-slide="1"');
+}
+/* 旋入（徽章） */
+function twist(id, box, t0) {
+  crop(id, box, 'data-d="' + t0 + '" data-twist="1"');
+}
+
+/*  actors */
+fade('woodTop', [0, 0, 100, 4.5], 0.05, 0.3);        /* 顶部木纹 */
+slam('title', [2.5, 4, 95, 38], 0.25);               /* WANDER FURTHER 砸落 */
+slideUp('scene', [0, 42.5, 100, 57.5], 0.72, 0.6, 20); /* 荒漠场景重量上推 */
+twist('badge', [68.5, 49.5, 30, 41], 1.4);           /* ROAM 徽章旋入 */
+slideUp('strip', [16, 87.5, 68, 8], 1.95, 0.45, 90); /* THE WEST IS WAITING 顶出 */
+
+const E = {};
+document.querySelectorAll('div[data-fade],div[data-slam],div[data-slide],div[data-twist]').forEach(el => { E[el.id] = el; });
+
+/* 落地震屏：0.43s 起衰减正弦 */
+function shake(t) {
+  if (t < 0.43 || t > 0.9) return 'translate(0,0)';
+  const a = 7 * Math.exp(-13 * (t - 0.43));
+  return 'translate(' + (a * Math.sin(70 * (t - 0.43))) + 'px,' + (a * 0.6 * Math.cos(55 * (t - 0.43))) + 'px)';
+}
+
+window.film = {
+  duration: DUR,
+  frame(t) {
+    document.body.style.cssText = 'margin:0;width:1920px;height:1080px;background:' + RED + ';overflow:hidden;position:relative;';
+    const stage = document.getElementById('frame');
+    stage.style.cssText = 'position:absolute;inset:0;transform:' + shake(t) + ';';
+    for (const id in E) {
+      const el = E[id];
+      if (el.dataset.fade) {
+        const p = eoc((t - +el.dataset.d) / +el.dataset.u);
+        el.style.opacity = p;
+      } else if (el.dataset.slam) {
+        const t0 = +el.dataset.t0;
+        const raw = (t - t0) / 0.18;                       /* 下坠 0.18s 线性加速 */
+        if (raw <= 0) { el.style.opacity = 0; continue; }
+        el.style.opacity = 1;
+        if (raw < 1) {
+          const y = -60 * (1 - raw * raw);                 /* 加速坠下 */
+          el.style.transform = 'translateY(' + y + '%) rotate(' + (-2.5 * (1 - raw)) + 'deg)';
+        } else {
+          /* 两回弹：+1.8% → 0 → +0.6% → 0 */
+          const b = t - (t0 + 0.18);
+          let y = 0;
+          if (b < 0.12) y = 1.8 * Math.sin(Math.PI * b / 0.12) * (1 - b / 0.12);
+          else if (b < 0.22) y = 0.6 * Math.sin(Math.PI * (b - 0.12) / 0.1) * (1 - (b - 0.12) / 0.1);
+          el.style.transform = 'translateY(' + (-y) + '%) rotate(0deg)';
+        }
+      } else if (el.dataset.slide) {
+        const p = eoc((t - +el.dataset.d) / +el.dataset.u);
+        el.style.opacity = clamp01((t - +el.dataset.d) / 0.2 + 0.15);
+        el.style.transform = 'translateY(' + (+el.dataset.dist * (1 - p)) + '%)';
+      } else if (el.dataset.twist) {
+        const p = eoc((t - +el.dataset.d) / 0.4);
+        el.style.opacity = clamp01((t - +el.dataset.d) / 0.18);
+        el.style.transform = 'rotate(' + (-14 * (1 - p)) + 'deg) scale(' + (0.72 + 0.28 * p) + ')';
+      }
+    }
+  }
+};
+</script>
+</body></html>
