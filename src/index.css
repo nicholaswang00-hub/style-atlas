@@ -1375,6 +1375,16 @@ body::after {
   color: var(--ink);
   text-decoration: underline;
 }
+.icp.mps {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.icp.mps img {
+  width: 12px;
+  height: 14px;
+  object-fit: contain;
+}
 
 /* ---------- 动效试衣间 ---------- */
 .sandbox-panel {

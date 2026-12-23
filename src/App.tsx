@@ -268,6 +268,9 @@ function App() {
           <span>VOL.07 · {ENTRIES.length} ENTRIES</span>
           <span>{lang === 'zh' ? '示例素材为 AI 生成的风格示意' : 'All samples are AI-generated style references'}</span>
           <a className="icp" href="https://beian.miit.gov.cn" target="_blank" rel="noreferrer">{t.icpLicense}</a>
+          <a className="icp mps" href="https://beian.mps.gov.cn/#/query/webSearch?code=31011502408582" target="_blank" rel="noreferrer">
+            <img src="/assets/beian-mps.png" alt="" width={12} height={14} /> {t.policeLicense}
+          </a>
         </footer>
       </main>
 
